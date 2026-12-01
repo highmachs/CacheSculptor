@@ -22,7 +22,7 @@ struct BenchRun {
 };
 
 std::optional<BenchRun> run_bench_once(const std::filesystem::path& exe, std::uint64_t seed, const std::string& cpus) {
-    std::string cmd = "\"" + exe.string() + "\" --ops 100000 --seed " + std::to_string(seed);
+    std::string cmd = "\"" + exe.string() + "\" --ops 5000000 --seed " + std::to_string(seed);
     if (!cpus.empty()) {
         cmd += " --cpus " + cpus;
     }
