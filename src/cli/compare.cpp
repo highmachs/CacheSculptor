@@ -21,8 +21,11 @@ struct BenchRun {
     bool migrated{false};
 };
 
-std::optional<BenchRun> run_bench_once(const std::filesystem::path& exe, std::uint64_t seed) {
-    const std::string cmd = "\"" + exe.string() + "\" --ops 100000 --seed " + std::to_string(seed);
+std::optional<BenchRun> run_bench_once(const std::filesystem::path& exe, std::uint64_t seed, const std::string& cpus) {
+    std::string cmd = "\"" + exe.string() + "\" --ops 100000 --seed " + std::to_string(seed);
+    if (!cpus.empty()) {
+        cmd += " --cpus " + cpus;
+    }
 #ifdef _WIN32
     FILE* pipe = _popen(cmd.c_str(), "r");
 #else
@@ -95,14 +98,43 @@ int cmd_compare(const std::vector<std::string>& args) {
         return 4;
     }
 
+    std::string p_cpus;
+    if (const auto topo = sculpt::core::detect_topology()) {
+        for (const auto& c : topo->cpus) {
+            if (c.core_class == sculpt::core::CoreClass::PCore) {
+                if (!p_cpus.empty()) p_cpus += ",";
+                p_cpus += std::to_string(c.cpu_id);
+            }
+        }
+    }
+
+    // Automatic A/A gate (10 pairs of baseline vs baseline)
+    std::vector<double> aa_b, aa_c;
+    for (std::size_t i = 0; i < 10; ++i) {
+        const auto r1 = run_bench_once(baseline, seed + i, p_cpus);
+        const auto r2 = run_bench_once(baseline, seed + i, p_cpus);
+        if (!r1 || !r2 || r1->migrated || r2->migrated) {
+            std::fprintf(stderr, "Invalid A/A run at pair %zu\n", i);
+            return 4;
+        }
+        aa_b.push_back(r1->p99_ns);
+        aa_c.push_back(r2->p99_ns);
+    }
+    const auto aa_p99 = sculpt::validation::paired_bootstrap_log_ratio(aa_b, aa_c, seed, 10000);
+    if (!sculpt::validation::check_aa_gate(aa_p99)) {
+        std::fprintf(stderr, "A/A gate failed: p99 ratio=%.4f [%.4f, %.4f]\n",
+                     aa_p99.estimate, aa_p99.lower, aa_p99.upper);
+        return 4;
+    }
+
     std::mt19937_64 rng(seed);
     std::vector<double> b_p99, c_p99, b_tput, c_tput, b_cont, c_cont;
     sculpt::core::JsonArray pair_arr;
 
     for (std::size_t p = 0; p < pairs; ++p) {
         const bool ab = (rng() % 2 == 0);
-        const auto r1 = run_bench_once(ab ? baseline : candidate, seed + p);
-        const auto r2 = run_bench_once(ab ? candidate : baseline, seed + p);
+        const auto r1 = run_bench_once(ab ? baseline : candidate, seed + p, p_cpus);
+        const auto r2 = run_bench_once(ab ? candidate : baseline, seed + p, p_cpus);
         if (!r1 || !r2) {
             std::fprintf(stderr, "Benchmark execution failed at pair %zu\n", p);
             return 4;
