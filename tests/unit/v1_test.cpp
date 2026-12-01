@@ -11,9 +11,8 @@ namespace {
 
 void test_object_registry_address_reuse() {
     sculpt::memory::ObjectRegistry reg;
-    reg.record_birth(1, "StructA", 0x1000, 64, 100);
-    reg.record_death(1, 200);
-    reg.record_birth(2, "StructB", 0x1000, 64, 300);
+    reg.add_instance({1, "StructA", 0x1000, 64, 100, 200});
+    reg.add_instance({2, "StructB", 0x1000, 64, 300, std::nullopt});
 
     auto r1 = reg.lookup(0x1010, 150);
     assert(r1.has_value() && r1->alloc_id == 1 && r1->type_name == "StructA");
@@ -27,7 +26,7 @@ void test_object_registry_address_reuse() {
 
 void test_false_sharing_and_true_sharing() {
     sculpt::memory::ObjectRegistry reg;
-    reg.record_birth(1, "Counters", 0x2000, 16, 10);
+    reg.add_instance({1, "Counters", 0x2000, 16, 10, std::nullopt});
 
     sculpt::memory::StructLayout layout;
     layout.name = "Counters";
@@ -65,7 +64,7 @@ void test_false_sharing_and_true_sharing() {
 
 void test_aos_soa_detection_and_refusal() {
     sculpt::memory::ObjectRegistry reg;
-    reg.record_birth(1, "Particle", 0x4000, 64 * 10000, 10);
+    reg.add_instance({1, "Particle", 0x4000, 64 * 10000, 10, std::nullopt});
 
     sculpt::memory::StructLayout layout;
     layout.name = "Particle";

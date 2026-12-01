@@ -97,3 +97,17 @@ add_executable(sculpt_attribution_tests
 )
 target_link_libraries(sculpt_attribution_tests PRIVATE sculpt_analysis sculpt_core)
 add_test(NAME attribution_test COMMAND sculpt_attribution_tests)
+
+# Patching library
+add_library(sculpt_patching STATIC
+    src/patching/refusal.cpp
+    src/patching/template_planner.cpp
+    src/patching/rewriter.cpp
+)
+target_link_libraries(sculpt_patching PUBLIC sculpt_analysis sculpt_core)
+
+add_executable(sculpt_refusal_tests
+    tests/safety_refusal/refusal_test.cpp
+)
+target_link_libraries(sculpt_refusal_tests PRIVATE sculpt_patching)
+add_test(NAME refusal_test COMMAND sculpt_refusal_tests)
