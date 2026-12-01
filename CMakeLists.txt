@@ -94,6 +94,10 @@ foreach(fixture adjacent plain array true_sharing)
     add_test(NAME fs_${fixture} COMMAND fs_${fixture} --warmup 1000 --ops 10000)
 endforeach()
 
+add_executable(fs_adjacent_padded fixtures/false_sharing/adjacent.cpp)
+target_compile_definitions(fs_adjacent_padded PRIVATE SCULPT_PADDED=1)
+target_link_libraries(fs_adjacent_padded PRIVATE sculpt_profiler sculpt_core)
+
 # V1 Unit Tests
 add_executable(sculpt_v1_tests tests/unit/v1_test.cpp)
 target_link_libraries(sculpt_v1_tests PRIVATE sculpt_analysis sculpt_core)
@@ -136,3 +140,11 @@ add_test(NAME v3_test COMMAND sculpt_v3_tests)
 add_executable(sculpt_v3_stats_tests tests/unit/v3_stats_test.cpp)
 target_link_libraries(sculpt_v3_stats_tests PRIVATE sculpt_validation)
 add_test(NAME v3_stats_test COMMAND sculpt_v3_stats_tests)
+
+add_executable(fs_adjacent_padded fixtures/false_sharing/adjacent.cpp)
+target_compile_definitions(fs_adjacent_padded PRIVATE SCULPT_PADDED)
+target_link_libraries(fs_adjacent_padded PRIVATE sculpt_core sculpt_profiler)
+
+add_executable(fs_adjacent_padded fixtures/false_sharing/adjacent.cpp)
+target_compile_definitions(fs_adjacent_padded PRIVATE SCULPT_PADDED)
+target_link_libraries(fs_adjacent_padded PRIVATE sculpt_core sculpt_profiler)

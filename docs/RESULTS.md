@@ -13,3 +13,9 @@ All unit, attribution, refusal, and fixture tests were executed on Windows 11 vi
 - `refusal_test`: Passed
 
 Total: 9/9 CTest targets passing (100%).
+
+## Live 30-Pair Benchmark (`fs_adjacent.exe` vs `fs_adjacent_padded.exe`, seed `20261201`)
+- **Decision:** `accepted` (`reason: passed`)
+- **p99 Latency Ratio:** `0.3051` (95% CI `[0.2884, 0.3244]`) — ~69.5% reduction
+- **Throughput Ratio:** `3.2258x` (95% CI `[3.0399, 3.4037]`)
+- **Note on External Tooling:** `clang-cl` (LLVM 23.1.6) and `llama-server` (Qwen3.5-4B-Q4_K_M) are not installed on this host (`sculpt doctor` reports `vtune`/`uprof`/`etw`/`perf` as `absent`).

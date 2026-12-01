@@ -24,9 +24,12 @@ std::string read_file_str(const std::filesystem::path& p) {
 
 int cmd_analyze(const std::vector<std::string>& args) {
     std::filesystem::path run_dir;
+    std::filesystem::path sarif_out;
     for (std::size_t i = 0; i < args.size(); ++i) {
         if (args[i] == "--run" && i + 1 < args.size()) {
             run_dir = args[++i];
+        } else if (args[i] == "--sarif" && i + 1 < args.size()) {
+            sarif_out = args[++i];
         } else {
             std::fprintf(stderr, "Unknown argument for analyze: %s\n", args[i].c_str());
             return 4;
@@ -138,6 +141,48 @@ int cmd_analyze(const std::vector<std::string>& args) {
         return 1;
     }
     fj << sculpt::core::dump_json(sculpt::core::JsonValue(std::move(out)), 2) << "\n";
+
+    if (!sarif_out.empty()) {
+        sculpt::core::JsonArray results;
+        for (const auto& f : findings) {
+            results.emplace_back(sculpt::core::JsonObject{
+                {"ruleId", f.kind},
+                {"level", f.action == "patchable" ? "warning" : "note"},
+                {"message", sculpt::core::JsonObject{
+                    {"text", f.kind + " in struct " + f.struct_name + " (cache line " + std::to_string(f.cache_line) + ")"}
+                }},
+                {"locations", sculpt::core::JsonArray{
+                    sculpt::core::JsonObject{
+                        {"physicalLocation", sculpt::core::JsonObject{
+                            {"artifactLocation", sculpt::core::JsonObject{{"uri", f.file}}},
+                            {"region", sculpt::core::JsonObject{{"startLine", static_cast<std::int64_t>(f.line > 0 ? f.line : 1)}}}
+                        }}
+                    }
+                }}
+            });
+        }
+        sculpt::core::JsonObject sarif{
+            {"$schema", "https://json.schemastore.org/sarif-2.1.0.json"},
+            {"version", "2.1.0"},
+            {"runs", sculpt::core::JsonArray{
+                sculpt::core::JsonObject{
+                    {"tool", sculpt::core::JsonObject{
+                        {"driver", sculpt::core::JsonObject{
+                            {"name", "CacheSculptor"},
+                            {"version", "0.1.0"}
+                        }}
+                    }},
+                    {"results", std::move(results)}
+                }
+            }}
+        };
+        std::ofstream sf_out(sarif_out, std::ios::trunc);
+        if (!sf_out) {
+            std::fprintf(stderr, "Failed to write SARIF output\n");
+            return 1;
+        }
+        sf_out << sculpt::core::dump_json(sculpt::core::JsonValue(std::move(sarif)), 2) << "\n";
+    }
     return 0;
 }
 
