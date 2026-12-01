@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "name": "real_world_lob",
+  "cmake_target": "lob_bench",
+  "test_label": "lob_bench",
+  "editable_files": [
+    "fixtures/real_world_lob/bench.cpp"
+  ],
+  "structs": [
+    "OrderBookEntry"
+  ]
+}

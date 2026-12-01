@@ -128,3 +128,11 @@ add_test(NAME aos_soa_bench COMMAND aos_soa_bench)
 
 add_executable(lob_bench fixtures/real_world_lob/bench.cpp)
 add_test(NAME lob_bench COMMAND lob_bench)
+
+add_executable(sculpt_v3_tests tests/unit/v3_test.cpp)
+target_link_libraries(sculpt_v3_tests PRIVATE sculpt_validation sculpt_core)
+add_test(NAME v3_test COMMAND sculpt_v3_tests)
+
+add_executable(sculpt_v3_stats_tests tests/unit/v3_stats_test.cpp)
+target_link_libraries(sculpt_v3_stats_tests PRIVATE sculpt_validation)
+add_test(NAME v3_stats_test COMMAND sculpt_v3_stats_tests)

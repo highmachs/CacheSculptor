@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "name": "aos_soa",
+  "cmake_target": "aos_bench",
+  "test_label": "aos_bench",
+  "editable_files": [
+    "fixtures/aos_soa/bench.cpp"
+  ],
+  "structs": [
+    "Particle"
+  ]
+}
