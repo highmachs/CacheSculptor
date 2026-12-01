@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "tools": [
+    {
+      "name": "cmake",
+      "version": "cmake version 4.1.0",
+      "path": "C:/mingw64/bin/cmake.exe",
+      "sha256": "28a1fbb643c46f5df236c3cdbabdb5856b59a97e269e4d018b28f764fbc2cdfb"
+    },
+    {
+      "name": "ninja",
+      "version": "1.13.1",
+      "path": "C:/mingw64/bin/ninja.exe",
+      "sha256": "9737b2e18be4b2bea979760fff3b8983512bf78ef8cbfcc2c54eb5385d78ed7e"
+    },
+    {
+      "name": "g++",
+      "version": "g++.exe (MinGW-W64 x86_64-msvcrt-posix-seh, built by Brecht Sanders, r1) 15.2.0",
+      "path": "C:/mingw64/bin/g++.exe",
+      "sha256": "fcc30b960e524e46a1b98c2852cae713194d46ea1c9ae8c8785e605c71cf85e8"
+    },
+    {
+      "name": "python",
+      "version": "Python 3.12.10",
+      "path": "C:/Program Files/Python312/python.exe",
+      "sha256": "4d6f5f81a4bca11191c4c7c6b43632694d0a4ce74e068619d8fdc161d469859a"
+    },
+    {
+      "name": "uv",
+      "version": "uv 0.10.2 (a788db7e5 2026-02-10)",
+      "path": "c:/users/samar/.local/bin/uv.exe",
+      "sha256": "bc645dd85a39d12a49b38846e1c3d71dbf65b665a0da58833c826055103c8b03"
+    },
+    {
+      "name": "git",
+      "version": "git version 2.51.2.windows.1",
+      "path": "C:/Program Files/Git/cmd/git.exe",
+      "sha256": "54194a1af7cfb6730448ce14b8f2c1dddd9f950b7f995dc351c1ed16eb179249"
+    }
+  ],
+  "model": {
+    "file": "Qwen3.5-4B-Q4_K_M.gguf",
+    "sha256": null
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "version": 10,
+  "configurePresets": [
+    {
+      "name": "windows-clang23-release",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_CXX_STANDARD": "23",
+        "CMAKE_CXX_STANDARD_REQUIRED": "ON",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    },
+    {
+      "name": "windows-clang23-asan",
+      "inherits": "windows-clang23-release",
+      "cacheVariables": {
+        "SCULPT_ASAN": "ON"
+      }
+    },
+    {
+      "name": "windows-clang23-trace",
+      "inherits": "windows-clang23-release",
+      "cacheVariables": {
+        "SCULPT_TRACE": "ON"
+      }
+    },
+    {
+      "name": "wsl-sw-sim",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_CXX_STANDARD": "23",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "SCULPT_TRACE": "ON"
+      }
+    },
+    {
+      "name": "linux-perf",
+      "inherits": "wsl-sw-sim",
+      "cacheVariables": {
+        "SCULPT_TRACE": "OFF"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "windows-clang23-release", "configurePreset": "windows-clang23-release" },
+    { "name": "windows-clang23-asan", "configurePreset": "windows-clang23-asan" },
+    { "name": "windows-clang23-trace", "configurePreset": "windows-clang23-trace" },
+    { "name": "wsl-sw-sim", "configurePreset": "wsl-sw-sim" },
+    { "name": "linux-perf", "configurePreset": "linux-perf" }
+  ]
+}
