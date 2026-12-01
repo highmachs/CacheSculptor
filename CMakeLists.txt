@@ -51,6 +51,7 @@ add_library(sculpt_analysis STATIC
     src/analysis/false_sharing.cpp
     src/analysis/hot_cold.cpp
     src/analysis/aos_soa.cpp
+    src/analysis/chrome_trace.cpp
 )
 target_link_libraries(sculpt_analysis PUBLIC sculpt_core)
 
@@ -140,11 +141,3 @@ add_test(NAME v3_test COMMAND sculpt_v3_tests)
 add_executable(sculpt_v3_stats_tests tests/unit/v3_stats_test.cpp)
 target_link_libraries(sculpt_v3_stats_tests PRIVATE sculpt_validation)
 add_test(NAME v3_stats_test COMMAND sculpt_v3_stats_tests)
-
-add_executable(fs_adjacent_padded fixtures/false_sharing/adjacent.cpp)
-target_compile_definitions(fs_adjacent_padded PRIVATE SCULPT_PADDED)
-target_link_libraries(fs_adjacent_padded PRIVATE sculpt_core sculpt_profiler)
-
-add_executable(fs_adjacent_padded fixtures/false_sharing/adjacent.cpp)
-target_compile_definitions(fs_adjacent_padded PRIVATE SCULPT_PADDED)
-target_link_libraries(fs_adjacent_padded PRIVATE sculpt_core sculpt_profiler)

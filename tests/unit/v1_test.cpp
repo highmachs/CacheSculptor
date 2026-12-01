@@ -1,10 +1,15 @@
 #include "analysis/analyzer.hpp"
+#include "analysis/chrome_trace.hpp"
 #include "memory/object_registry.hpp"
+#include "memory/spsc_ring.hpp"
 #include "symbols/layout_extractor.hpp"
 
 #include <cassert>
 #include <cstdint>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -92,12 +97,53 @@ void test_aos_soa_detection_and_refusal() {
     assert(refused.size() == 1 && refused[0].action == "refused");
 }
 
+void test_spsc_ring_and_chrome_trace() {
+    sculpt::memory::SpscRingBuffer<int, 1024> ring;
+    std::uint64_t sum = 0;
+    std::thread prod([&] {
+        for (int i = 1; i <= 500; ++i) {
+            while (!ring.try_push(i)) {}
+        }
+    });
+    std::thread cons([&] {
+        int count = 0;
+        while (count < 500) {
+            if (auto v = ring.try_pop()) {
+                sum += static_cast<std::uint64_t>(*v);
+                ++count;
+            }
+        }
+    });
+    prod.join();
+    cons.join();
+    assert(sum == 500ULL * 501ULL / 2ULL);
+
+    sculpt::core::Sample s{};
+    s.data_address = 0x1000;
+    s.timestamp_ns = 123456;
+    s.pid = 1;
+    s.tid = 2;
+    s.access_size = 8;
+    s.event_kind = sculpt::core::EventKind::SW_STORE;
+    auto tmp = std::filesystem::temp_directory_path() / "sculpt_chrome_trace_test.json";
+    auto exp = sculpt::analysis::export_chrome_trace({s}, tmp);
+    assert(exp.has_value());
+    std::ifstream ifs(tmp);
+    std::string content((std::istreambuf_iterator<char>(ifs)), std::istreambuf_iterator<char>());
+    ifs.close();
+    assert(content.find("\"traceEvents\"") != std::string::npos);
+    assert(content.find("SW_STORE") != std::string::npos);
+    std::error_code ec;
+    std::filesystem::remove(tmp, ec);
+}
+
 } // namespace
 
 int main() {
     test_object_registry_address_reuse();
     test_false_sharing_and_true_sharing();
     test_aos_soa_detection_and_refusal();
+    test_spsc_ring_and_chrome_trace();
     std::cout << "All V1 attribution & analysis tests passed.\n";
     return 0;
 }
