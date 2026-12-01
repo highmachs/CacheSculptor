@@ -29,6 +29,7 @@ enable_testing()
 # Core library
 add_library(sculpt_core STATIC
     src/core/json.cpp
+    src/core/object_registry.cpp
     $<$<PLATFORM_ID:Windows>:src/core/topology_win.cpp>
     $<$<NOT:$<PLATFORM_ID:Windows>>:src/core/topology_linux.cpp>
 )
@@ -45,6 +46,14 @@ add_library(sculpt_profiler STATIC
 )
 target_link_libraries(sculpt_profiler PUBLIC sculpt_core)
 
+# Analysis library
+add_library(sculpt_analysis STATIC
+    src/analysis/false_sharing.cpp
+    src/analysis/hot_cold.cpp
+    src/analysis/aos_soa.cpp
+)
+target_link_libraries(sculpt_analysis PUBLIC sculpt_core)
+
 # CLI executable
 add_executable(sculpt
     src/cli/main.cpp
@@ -56,7 +65,7 @@ add_executable(sculpt
     src/cli/compare.cpp
     src/cli/assert.cpp
 )
-target_link_libraries(sculpt PRIVATE sculpt_profiler sculpt_core)
+target_link_libraries(sculpt PRIVATE sculpt_analysis sculpt_profiler sculpt_core)
 
 # Unit tests
 add_executable(sculpt_unit_tests
@@ -77,3 +86,14 @@ foreach(fixture adjacent plain array true_sharing)
     target_link_libraries(fs_${fixture} PRIVATE sculpt_profiler sculpt_core)
     add_test(NAME fs_${fixture} COMMAND fs_${fixture} --warmup 1000 --ops 10000)
 endforeach()
+
+# V1 Unit Tests
+add_executable(sculpt_v1_tests tests/unit/v1_test.cpp)
+target_link_libraries(sculpt_v1_tests PRIVATE sculpt_analysis sculpt_core)
+add_test(NAME v1_test COMMAND sculpt_v1_tests)
+
+add_executable(sculpt_attribution_tests
+    tests/attribution/attribution_test.cpp
+)
+target_link_libraries(sculpt_attribution_tests PRIVATE sculpt_analysis sculpt_core)
+add_test(NAME attribution_test COMMAND sculpt_attribution_tests)
