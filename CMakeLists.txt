@@ -12,6 +12,9 @@ if(MSVC)
     add_compile_options(/W4 /WX /permissive- /Zc:__cplusplus)
 else()
     add_compile_options(-Wall -Wextra -Wpedantic -Werror)
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+        add_compile_options(-Wno-maybe-uninitialized)
+    endif()
 endif()
 
 if(SCULPT_ASAN)
@@ -37,9 +40,32 @@ if(WIN32)
     target_link_libraries(sculpt_core PUBLIC kernel32)
 endif()
 
+# Profiler library
+add_library(sculpt_profiler STATIC
+    src/profiler/sw_cache_sim/runtime.cpp
+    src/profiler/win_vtune/adapter.cpp
+    src/profiler/select.cpp
+)
+target_link_libraries(sculpt_profiler PUBLIC sculpt_core)
+
+# Main CLI
+add_executable(sculpt
+    src/cli/main.cpp
+    src/cli/doctor.cpp
+    src/cli/build.cpp
+    src/cli/profile.cpp
+)
+target_link_libraries(sculpt PRIVATE sculpt_profiler)
+
 # Unit tests
 add_executable(sculpt_unit_tests
     tests/unit/sample_record_test.cpp
 )
 target_link_libraries(sculpt_unit_tests PRIVATE sculpt_core)
 add_test(NAME sample_record_test COMMAND sculpt_unit_tests)
+
+add_executable(sculpt_mvp_tests
+    tests/unit/mvp_test.cpp
+)
+target_link_libraries(sculpt_mvp_tests PRIVATE sculpt_profiler)
+add_test(NAME mvp_test COMMAND sculpt_mvp_tests)
