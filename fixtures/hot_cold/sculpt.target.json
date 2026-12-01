@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "name": "hot_cold",
+  "cmake_target": "hc_bench",
+  "test_label": "hc_bench",
+  "editable_files": [
+    "fixtures/hot_cold/bench.cpp"
+  ],
+  "structs": [
+    "OrderRecord"
+  ]
+}
