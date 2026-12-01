@@ -54,6 +54,13 @@ add_library(sculpt_analysis STATIC
 )
 target_link_libraries(sculpt_analysis PUBLIC sculpt_core)
 
+# Validation library
+add_library(sculpt_validation STATIC
+    src/validation/stats.cpp
+    $<$<PLATFORM_ID:Windows>:src/validation/sandbox_win.cpp>
+)
+target_link_libraries(sculpt_validation PUBLIC sculpt_core)
+
 # CLI executable
 add_executable(sculpt
     src/cli/main.cpp
@@ -65,7 +72,7 @@ add_executable(sculpt
     src/cli/compare.cpp
     src/cli/assert.cpp
 )
-target_link_libraries(sculpt PRIVATE sculpt_analysis sculpt_profiler sculpt_core)
+target_link_libraries(sculpt PRIVATE sculpt_validation sculpt_patching sculpt_analysis sculpt_profiler sculpt_core)
 
 # Unit tests
 add_executable(sculpt_unit_tests
@@ -112,3 +119,12 @@ add_executable(sculpt_refusal_tests
 target_link_libraries(sculpt_refusal_tests PRIVATE sculpt_patching)
 add_test(NAME refusal_test COMMAND sculpt_refusal_tests)
 
+
+add_executable(hot_cold_bench fixtures/hot_cold/bench.cpp)
+add_test(NAME hot_cold_bench COMMAND hot_cold_bench)
+
+add_executable(aos_soa_bench fixtures/aos_soa/bench.cpp)
+add_test(NAME aos_soa_bench COMMAND aos_soa_bench)
+
+add_executable(lob_bench fixtures/real_world_lob/bench.cpp)
+add_test(NAME lob_bench COMMAND lob_bench)

@@ -6,6 +6,10 @@ namespace sculpt::cli {
 int cmd_doctor(const std::vector<std::string>& args);
 int cmd_build(const std::vector<std::string>& args);
 int cmd_profile(const std::vector<std::string>& args);
+int cmd_analyze(const std::vector<std::string>& args);
+int cmd_optimize(const std::vector<std::string>& args);
+int cmd_compare(const std::vector<std::string>& args);
+int cmd_assert(const std::vector<std::string>& args);
 } // namespace sculpt::cli
 
 int main(int argc, char** argv) {
@@ -23,6 +27,10 @@ int main(int argc, char** argv) {
     if (subcmd == "doctor") return sculpt::cli::cmd_doctor(args);
     if (subcmd == "build") return sculpt::cli::cmd_build(args);
     if (subcmd == "profile") return sculpt::cli::cmd_profile(args);
+    if (subcmd == "analyze") return sculpt::cli::cmd_analyze(args);
+    if (subcmd == "optimize") return sculpt::cli::cmd_optimize(args);
+    if (subcmd == "compare") return sculpt::cli::cmd_compare(args);
+    if (subcmd == "assert") return sculpt::cli::cmd_assert(args);
 
     std::fprintf(stderr, "Unknown subcommand: %s\n", subcmd.c_str());
     return 4;
