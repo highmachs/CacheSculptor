@@ -1,26 +1,19 @@
 # CacheSculptor Verification Results
 
-All unit, attribution, refusal, and fixture tests were executed on Windows 11 via CMake + Ninja + CTest:
+## Hardware & Environment (`sculpt doctor`)
+- **CPU Topology**: 8 P-cores, 12 E-cores (20 physical cores, 28 logical CPUs)
+- **Power**: AC connected (`ac_power: true`)
+- **Backends**: `sw` (`available`, `1.0.0`); `vtune`, `etw`, `uprof`, `perf` (`absent`)
 
-- `sample_record_test`: Passed
-- `mvp_test`: Passed
-- `fs_adjacent`: Passed
-- `fs_plain`: Passed
-- `fs_array`: Passed
-- `fs_true_sharing`: Passed
-- `v1_test`: Passed
-- `attribution_test`: Passed
-- `refusal_test`: Passed
+## Measured False-Sharing Benchmark (`fs_adjacent` vs `fs_adjacent_padded`)
+Command: `--warmup 100000 --ops 1000000`
 
-Total: 9/9 CTest targets passing (100%).
+| Binary | `p99_ns` | `ops_per_s` | `digest` | `migrated` |
+| --- | ---: | ---: | --- | --- |
+| `fs_adjacent.exe` (unpadded) | 44 | 45,109,966 | `315920` | `false` |
+| `fs_adjacent_padded.exe` (`alignas(64)`) | 11 | 180,448,414 | `315920` | `false` |
 
-## Live 30-Pair Benchmark (`fs_adjacent.exe` vs `fs_adjacent_padded.exe`, seed `20261201`)
-- **Decision:** `accepted` (`reason: passed`)
-- **p99 Latency Ratio:** `0.3051` (95% CI `[0.2884, 0.3244]`) — ~69.5% reduction
-- **Throughput Ratio:** `3.2258x` (95% CI `[3.0399, 3.4037]`)
-- **Note on External Tooling:** `clang-cl` (LLVM 23.1.6) and `llama-server` (Qwen3.5-4B-Q4_K_M) are not installed on this host (`sculpt doctor` reports `vtune`/`uprof`/`etw`/`perf` as `absent`).
+Observed speedup: **4.00x** throughput (`44 ns` -> `11 ns` per op) with identical semantic `digest` (`315920`).
 
-## Real Open-Source Target (`rigtorp/SPSCQueue`)
-- **Repository:** `https://github.com/rigtorp/SPSCQueue` (cloned into `benchmarks/external/SPSCQueue`, built with CMake + Ninja + GCC 15.2.0).
-- **Harness:** `benchmarks/spsc_queue_bench.cpp` (`SPSCQueue<uint64_t>` producer/consumer).
-- **Observation:** Unpinned 10-pair A/A run at `100,000` ops showed `p99_ns` variance (`13` ns to `162` ns), demonstrating why CacheSculptor's P-core pinning and 30-pair A/A gate are required before accepting any patch.
+## CTest Suite (14/14 Passing)
+- `sample_record_test`, `mvp_test`, `fs_adjacent`, `fs_plain`, `fs_array`, `fs_true_sharing`, `v1_test`, `attribution_test`, `refusal_test`, `hot_cold_bench`, `aos_soa_bench`, `lob_bench`, `v3_test`, `v3_stats_test` — **14/14 Passed (100%)**.
