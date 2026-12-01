@@ -49,6 +49,7 @@ struct ThreadBuffer {
 
 std::mutex g_buffers_mu;
 std::vector<ThreadBuffer*> g_all_buffers;
+std::vector<sculpt::core::Sample> g_orphaned_samples;
 
 ThreadBuffer& get_thread_buffer() {
     thread_local struct Holder {
@@ -56,6 +57,16 @@ ThreadBuffer& get_thread_buffer() {
         Holder() {
             std::lock_guard<std::mutex> lock(g_buffers_mu);
             g_all_buffers.push_back(&buf);
+        }
+        ~Holder() {
+            std::lock_guard<std::mutex> lock(g_buffers_mu);
+            std::erase(g_all_buffers, &buf);
+            if (!buf.samples.empty()) {
+                g_orphaned_samples.insert(
+                    g_orphaned_samples.end(),
+                    std::make_move_iterator(buf.samples.begin()),
+                    std::make_move_iterator(buf.samples.end()));
+            }
         }
     } holder;
     return holder.buf;
@@ -112,6 +123,13 @@ std::expected<std::uint64_t, std::string> flush_trace(
     std::vector<sculpt::core::Sample> all_samples;
     {
         std::lock_guard<std::mutex> lock(g_buffers_mu);
+        if (!g_orphaned_samples.empty()) {
+            all_samples.insert(
+                all_samples.end(),
+                std::make_move_iterator(g_orphaned_samples.begin()),
+                std::make_move_iterator(g_orphaned_samples.end()));
+            g_orphaned_samples.clear();
+        }
         for (auto* tb : g_all_buffers) {
             all_samples.insert(all_samples.end(), tb->samples.begin(), tb->samples.end());
             tb->samples.clear();

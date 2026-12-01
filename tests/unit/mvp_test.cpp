@@ -49,9 +49,10 @@ int main() {
 
     // 2. TrackStackObject test
     {
-        sculpt::memory::TrackStackObject<TestPair> stack_obj("TestPair");
-        __sanitizer_cov_store8(&stack_obj->a);
-        __sanitizer_cov_load8(&stack_obj->b);
+        TestPair tp{};
+        sculpt::memory::TrackStackObject<TestPair> stack_obj(tp, "TestPair");
+        __sanitizer_cov_store8(&tp.a);
+        __sanitizer_cov_load8(&tp.b);
     }
 
     SCULPT_CHECK(sculpt::memory::TraceRegistry::instance().dropped_count() == 0);

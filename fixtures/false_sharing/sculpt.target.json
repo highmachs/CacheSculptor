@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "name": "adjacent",
+  "cmake_target": "fs_adjacent",
+  "test_label": "fs_adjacent",
+  "editable_files": [
+    "fixtures/false_sharing/adjacent.cpp"
+  ],
+  "structs": [
+    "Counters"
+  ]
+}

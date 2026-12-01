@@ -11,10 +11,7 @@ option(SCULPT_TRACE "Enable SanitizerCoverage load/store tracing on target fixtu
 if(MSVC)
     add_compile_options(/W4 /WX /permissive- /Zc:__cplusplus)
 else()
-    add_compile_options(-Wall -Wextra -Wpedantic -Werror)
-    if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-        add_compile_options(-Wno-maybe-uninitialized)
-    endif()
+    add_compile_options(-Wall -Wextra -Wpedantic -Werror -Wno-maybe-uninitialized)
 endif()
 
 if(SCULPT_ASAN)
@@ -42,20 +39,24 @@ endif()
 
 # Profiler library
 add_library(sculpt_profiler STATIC
+    src/profiler/select.cpp
     src/profiler/sw_cache_sim/runtime.cpp
     src/profiler/win_vtune/adapter.cpp
-    src/profiler/select.cpp
 )
 target_link_libraries(sculpt_profiler PUBLIC sculpt_core)
 
-# Main CLI
+# CLI executable
 add_executable(sculpt
     src/cli/main.cpp
     src/cli/doctor.cpp
     src/cli/build.cpp
     src/cli/profile.cpp
+    src/cli/analyze.cpp
+    src/cli/optimize.cpp
+    src/cli/compare.cpp
+    src/cli/assert.cpp
 )
-target_link_libraries(sculpt PRIVATE sculpt_profiler)
+target_link_libraries(sculpt PRIVATE sculpt_profiler sculpt_core)
 
 # Unit tests
 add_executable(sculpt_unit_tests
@@ -67,5 +68,12 @@ add_test(NAME sample_record_test COMMAND sculpt_unit_tests)
 add_executable(sculpt_mvp_tests
     tests/unit/mvp_test.cpp
 )
-target_link_libraries(sculpt_mvp_tests PRIVATE sculpt_profiler)
+target_link_libraries(sculpt_mvp_tests PRIVATE sculpt_profiler sculpt_core)
 add_test(NAME mvp_test COMMAND sculpt_mvp_tests)
+
+# False sharing fixtures
+foreach(fixture adjacent plain array true_sharing)
+    add_executable(fs_${fixture} fixtures/false_sharing/${fixture}.cpp)
+    target_link_libraries(fs_${fixture} PRIVATE sculpt_profiler sculpt_core)
+    add_test(NAME fs_${fixture} COMMAND fs_${fixture} --warmup 1000 --ops 10000)
+endforeach()
