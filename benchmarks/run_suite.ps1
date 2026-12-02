@@ -67,9 +67,10 @@ try {
     & $sculpt analyze --run "$suiteDir/aos_soa" --target fixtures/aos_soa/sculpt.target.json
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-    Write-Host "=== 5. sculpt compare (30 pairs, 5M ops, 1s pause) ==="
-    & $sculpt compare --baseline build/windows-clang23-release/fs_adjacent.exe --candidate build/windows-clang23-release/fs_adjacent_padded.exe --pairs 30 --ops 5000000 --pause-ms 1000 --false-sharing --out "$suiteDir/evidence_fs_adjacent.json"
+    Write-Host "=== 5. sculpt compare (30 pairs, 10M ops, 2s pause) ==="
+    & $sculpt compare --baseline build/windows-clang23-release/fs_adjacent.exe --candidate build/windows-clang23-release/fs_adjacent_padded.exe --pairs 30 --ops 10000000 --pause-ms 2000 --false-sharing --out "$suiteDir/evidence_fs_adjacent.json"
     Write-Host "fs_adjacent compare exit code: $LASTEXITCODE"
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
     if (Test-Path 'build/windows-clang23-release/spsc_queue_bench.exe') {
         Write-Host "=== 6. rigtorp/SPSCQueue benchmark ==="

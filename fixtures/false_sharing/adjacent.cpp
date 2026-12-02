@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <cstring>
 #include <iostream>
+#include <latch>
 #include <string>
 #include <thread>
 #include <vector>
@@ -44,11 +45,16 @@ int main(int argc, char** argv) {
     new (c) Counters{};
 
     std::atomic<bool> migrated{false};
-    std::uint64_t t0 = sculpt::core::now_ns();
+    std::latch ready{3};
+    std::uint64_t t0 = 0;
     std::thread t1([&] {
         if (cpus.size() >= 1) (void)sculpt::core::pin_current_thread(cpus[0]);
         const auto cpu0 = sculpt::core::current_cpu_id();
-        for (std::uint64_t i = 0; i < warmup + ops; ++i) {
+        for (std::uint64_t i = 0; i < warmup; ++i) {
+            sculpt::memory::atomic_fetch_add(c->bid_updates, std::uint64_t{1}, std::memory_order_relaxed);
+        }
+        ready.arrive_and_wait();
+        for (std::uint64_t i = 0; i < ops; ++i) {
             sculpt::memory::atomic_fetch_add(c->bid_updates, std::uint64_t{1}, std::memory_order_relaxed);
         }
         if (sculpt::core::current_cpu_id() != cpu0 || (cpus.size() >= 1 && cpu0 != cpus[0])) {
@@ -58,13 +64,19 @@ int main(int argc, char** argv) {
     std::thread t2([&] {
         if (cpus.size() >= 2) (void)sculpt::core::pin_current_thread(cpus[1]);
         const auto cpu1 = sculpt::core::current_cpu_id();
-        for (std::uint64_t i = 0; i < warmup + ops; ++i) {
+        for (std::uint64_t i = 0; i < warmup; ++i) {
+            sculpt::memory::atomic_fetch_add(c->ask_updates, std::uint64_t{1}, std::memory_order_relaxed);
+        }
+        ready.arrive_and_wait();
+        for (std::uint64_t i = 0; i < ops; ++i) {
             sculpt::memory::atomic_fetch_add(c->ask_updates, std::uint64_t{1}, std::memory_order_relaxed);
         }
         if (sculpt::core::current_cpu_id() != cpu1 || (cpus.size() >= 2 && cpu1 != cpus[1])) {
             migrated.store(true, std::memory_order_relaxed);
         }
     });
+    ready.arrive_and_wait();
+    t0 = sculpt::core::now_ns();
     t1.join();
     t2.join();
     std::uint64_t t1_ns = sculpt::core::now_ns();

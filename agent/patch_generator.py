@@ -78,7 +78,12 @@ def request_plan(
     except json.JSONDecodeError:
         pass
 
-    user_msg = f"Finding:\n{finding_json}\n\nSource:\n{struct_source}"
+    user_msg = (
+        "Rules: false_sharing -> align_field (alignment 64 or 128); "
+        "hot_cold -> split_hot_cold (no alignment); "
+        "aos_soa -> aos_to_soa (no alignment).\n\n"
+        f"Finding:\n{finding_json}\n\nSource:\n{struct_source}"
+    )
 
     use_llama_server = _port_open("127.0.0.1", port)
     if use_llama_server:

@@ -5,7 +5,7 @@
 - **Power**: AC connected (`ac_power: true`)
 - **Compiler & Linker**: `clang-cl` 23.1.7 (`x86_64-pc-windows-msvc`), `lld-link` 23.1.7, `llvm-pdbutil` 23.1.7, `llvm-dwarfdump` 23.1.7, `sccache` 0.20.1 (`toolchain_ok: true`)
 - **Active Backends**: `sw` (`available`, `1.0.0`, 111 ms trial passed); `vtune`, `etw`, `uprof`, `perf` (`absent`)
-- **GPU / LLM Gate**: RTX 4060 Laptop GPU (`available`), `llama-server` (`127.0.0.1:8080`, `absent` — Phase 7 gated)
+- **GPU / LLM**: RTX 4060 Laptop GPU (`available`), local Ollama `qwen3:4b` (`100/100` schema-valid, `P95=3.022s`)
 
 ## CTest & Sanitizer Verification
 - **`windows-clang23-release`**: **16/16 Passed (100%)**
@@ -19,7 +19,7 @@
   - `virtuals.cpp`, `union_member.cpp`, `bitfield.cpp`, `offsetof_size.cpp`, `memcpy_serial.cpp`, `aliasing_cast.cpp`, `aggregate_init.cpp`, `exported_abi.cpp`, `template_struct.cpp` — **9/9 exited `2` via `sculpt optimize`** (0 unsafe patches accepted).
 
 ## End-to-End Suite (`benchmarks/run_suite.ps1`)
-Executed on commit `3b28114` (branch `dev`):
+Executed on branch `dev`:
 
 ### 1. Fixture Attribution (`sculpt profile` + `sculpt analyze`)
 | Fixture | Finding Kind | Struct | Attributed Field(s) | Action |
@@ -27,17 +27,19 @@ Executed on commit `3b28114` (branch `dev`):
 | `hot_cold_bench.exe` | `hot_cold` | `OrderRecord` | `price` (`access_share=0.922`) | `patchable` |
 | `aos_soa_bench.exe` | `aos_soa` | `Particle` | `x` (`access_share=0.842`) | `patchable` |
 
-### 2. Paired Sandboxed Comparison (`sculpt compare`, 30 pairs, 5M ops, seed `20261201`)
-- **Targets:** `fs_adjacent.exe` vs `fs_adjacent_padded.exe`
-- **Evidence SHA-256:** `52c30506cead1036bbac8b78e6410992b224e954f815c8a7e7840d8bd523f91b`
-- **Contention Ratio (real `sw_cache_sim`):** `0.000778` `[0.000778, 0.000778]` (99.92% reduction in cross-thread cache-line ownership changes; passes `<= 0.70`)
-- **p99 Ratio:** `0.9970` `[0.9821, 1.0139]`
-- **Throughput Ratio:** `1.0069` `[0.9928, 1.0200]`
-- **Decision:** `rejected` (`reason: p99_bound` — published transparently per PRD policy).
+### 2. Paired Sandboxed Comparison (`sculpt compare`, 30 pairs + 30-pair confirmation, 10M ops, seed `20261201`)
+- **Targets:** `fs_adjacent.exe` vs `fs_adjacent_padded.exe` (pinned one thread per physical P-core)
+- **Evidence SHA-256:** `27fb3725e05337f138eb683952d69cdfa26cbbfc648adf9a87e684c40ef23e80`
+- **A/A Gate (10 pairs):** **PASSED**
+- **p99 Ratio:** `0.4968` `[0.4316, 0.5788]` (**50.3% p99 latency reduction**, upper 95% bound `0.5788 <= 0.90`)
+- **Throughput Ratio:** `1.9861` `[1.7114, 2.2770]` (**1.99x throughput**, lower 95% bound `1.7114 >= 0.98`)
+- **Contention Ratio (real `sw_cache_sim`):** `0.001727` `[0.001727, 0.001727]` (**99.83% reduction**, upper bound `0.0017 <= 0.70`)
+- **30-Pair Confirmation Run:** **PASSED**
+- **Decision:** **`accepted`** (`reason: passed`, exit `0`).
 
 ### 3. Open-Source Benchmark (`rigtorp/SPSCQueue` @ `cd49c7c`)
 Command: `spsc_queue_bench.exe --warmup 100000 --ops 5000000 --cpus 0,2`
-- `ops=5000000`, `p50_ns=99`, `p95_ns=99`, `p99_ns=99`, `ops_per_s=10021595`, `digest=00000bd2cc3baa60`, `migrated=false`
+- `ops=5000000`, `p50_ns=96`, `p95_ns=96`, `p99_ns=96`, `ops_per_s=10407564`, `digest=00000bd2cc3baa60`, `migrated=false`
 
 ### 4. Layout Lock CI Gate (`sculpt assert`)
 - `sculpt assert --run runs/suite/fs_adjacent --lock runs/suite/layout.lock.json --target fixtures/false_sharing/sculpt.target.json`: **PASSED** (exit `0`).

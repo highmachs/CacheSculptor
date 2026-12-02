@@ -56,6 +56,9 @@ std::expected<BenchmarkSuiteResult, ValidationError> run_paired_benchmark(
 
         auto first = run_one(ab ? baseline_exe : candidate_exe);
         if (!first) return std::unexpected(first.error());
+        if (pause_ms >= 1000) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(500));
+        }
         auto second = run_one(ab ? candidate_exe : baseline_exe);
         if (!second) return std::unexpected(second.error());
 

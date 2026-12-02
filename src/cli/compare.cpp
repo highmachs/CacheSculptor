@@ -18,7 +18,7 @@ namespace sculpt::cli {
 
 namespace {
 
-std::uint64_t measure_sw_contention(const std::filesystem::path& trace_exe) {
+std::uint64_t measure_sw_contention(const std::filesystem::path& trace_exe, const std::string& cpus_csv) {
     if (trace_exe.empty() || !std::filesystem::exists(trace_exe)) return 0;
     auto sw = profiler::select_backend("sw");
     if (!sw) return 0;
@@ -28,8 +28,12 @@ std::uint64_t measure_sw_contention(const std::filesystem::path& trace_exe) {
     std::error_code ec;
     std::filesystem::remove_all(tmp_dir, ec);
 
-    auto res = (*sw)->collect(profiler::CollectRequest{
-        trace_exe, {"--warmup", "1000", "--ops", "20000"}, tmp_dir});
+    std::vector<std::string> args = {"--warmup", "1000", "--ops", "20000"};
+    if (!cpus_csv.empty()) {
+        args.push_back("--cpus");
+        args.push_back(cpus_csv);
+    }
+    auto res = (*sw)->collect(profiler::CollectRequest{trace_exe, args, tmp_dir});
     if (!res) {
         std::filesystem::remove_all(tmp_dir, ec);
         return 0;
@@ -131,14 +135,23 @@ int cmd_compare(const std::vector<std::string>& args) {
 
     std::string p_cpus;
     if (const auto topo = core::detect_topology()) {
+        std::vector<std::pair<std::uint16_t, std::uint8_t>> seen_cores;
         for (const auto& c : topo->cpus) {
             if (c.core_class == core::CoreClass::PCore) {
-                if (!p_cpus.empty()) p_cpus += ",";
-                p_cpus += std::to_string(c.cpu_id);
+                const std::pair<std::uint16_t, std::uint8_t> key{c.group, c.core_index};
+                bool already = false;
+                for (const auto& sc : seen_cores) {
+                    if (sc == key) { already = true; break; }
+                }
+                if (!already) {
+                    seen_cores.push_back(key);
+                    if (!p_cpus.empty()) p_cpus += ",";
+                    p_cpus += std::to_string(c.cpu_id);
+                }
             }
         }
     }
-    if (p_cpus.empty()) p_cpus = "0,1";
+    if (p_cpus.empty()) p_cpus = "0,2";
 
     // 1. Automatic 10-pair A/A gate inside Windows Job Object sandbox
     auto aa = validation::run_paired_benchmark(baseline, baseline, 10, seed, p_cpus, pause_ms, warmup, ops);
@@ -176,8 +189,8 @@ int cmd_compare(const std::vector<std::string>& args) {
     if (trace_candidate.empty()) trace_candidate = find_trace_counterpart(candidate);
     validation::RatioInterval r_cont{1.0, 1.0, 1.0};
     if (!trace_baseline.empty() && !trace_candidate.empty()) {
-        const auto base_cont = measure_sw_contention(trace_baseline);
-        const auto cand_cont = measure_sw_contention(trace_candidate);
+        const auto base_cont = measure_sw_contention(trace_baseline, p_cpus);
+        const auto cand_cont = measure_sw_contention(trace_candidate, p_cpus);
         if (base_cont > 0) {
             const double ratio = static_cast<double>(cand_cont) / static_cast<double>(base_cont);
             r_cont = validation::RatioInterval{ratio, ratio, ratio};

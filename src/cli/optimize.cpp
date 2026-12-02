@@ -80,8 +80,19 @@ std::string default_pcore_csv() {
     auto topo = core::detect_topology();
     if (!topo) return "0,2";
     std::vector<std::uint16_t> pcores;
+    std::vector<std::pair<std::uint16_t, std::uint8_t>> seen_cores;
     for (const auto& c : topo->cpus) {
-        if (c.core_class == core::CoreClass::PCore) pcores.push_back(c.cpu_id);
+        if (c.core_class == core::CoreClass::PCore) {
+            const std::pair<std::uint16_t, std::uint8_t> key{c.group, c.core_index};
+            bool already = false;
+            for (const auto& sc : seen_cores) {
+                if (sc == key) { already = true; break; }
+            }
+            if (!already) {
+                seen_cores.push_back(key);
+                pcores.push_back(c.cpu_id);
+            }
+        }
     }
     if (pcores.size() >= 2) {
         return std::to_string(pcores[0]) + "," + std::to_string(pcores[1]);
