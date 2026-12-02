@@ -43,18 +43,26 @@ int main(int argc, char** argv) {
     auto* c = sculpt::memory::TrackedAllocator<Counters>{}.allocate(1);
     new (c) Counters{};
 
-    bool migrated = false;
+    std::atomic<bool> migrated{false};
     std::uint64_t t0 = sculpt::core::now_ns();
     std::thread t1([&] {
         if (cpus.size() >= 1) (void)sculpt::core::pin_current_thread(cpus[0]);
+        const auto cpu0 = sculpt::core::current_cpu_id();
         for (std::uint64_t i = 0; i < warmup + ops; ++i) {
             sculpt::memory::atomic_fetch_add(c->bid_updates, std::uint64_t{1}, std::memory_order_relaxed);
+        }
+        if (sculpt::core::current_cpu_id() != cpu0 || (cpus.size() >= 1 && cpu0 != cpus[0])) {
+            migrated.store(true, std::memory_order_relaxed);
         }
     });
     std::thread t2([&] {
         if (cpus.size() >= 2) (void)sculpt::core::pin_current_thread(cpus[1]);
+        const auto cpu1 = sculpt::core::current_cpu_id();
         for (std::uint64_t i = 0; i < warmup + ops; ++i) {
             sculpt::memory::atomic_fetch_add(c->ask_updates, std::uint64_t{1}, std::memory_order_relaxed);
+        }
+        if (sculpt::core::current_cpu_id() != cpu1 || (cpus.size() >= 2 && cpu1 != cpus[1])) {
+            migrated.store(true, std::memory_order_relaxed);
         }
     });
     t1.join();
@@ -70,7 +78,7 @@ int main(int argc, char** argv) {
               << ",\"p99_ns\":" << (elapsed_ns / ops)
               << ",\"ops_per_s\":" << ops_per_s
               << ",\"digest\":\"" << std::hex << digest << std::dec << "\""
-              << ",\"migrated\":" << (migrated ? "true" : "false") << "}\n";
+              << ",\"migrated\":" << (migrated.load() ? "true" : "false") << "}\n";
 
     c->~Counters();
     sculpt::memory::TrackedAllocator<Counters>{}.deallocate(c, 1);

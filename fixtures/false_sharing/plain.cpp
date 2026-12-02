@@ -2,6 +2,7 @@
 #include "core/topology.hpp"
 #include "memory/tracked_allocator.hpp"
 
+#include <atomic>
 #include <cstdint>
 #include <iostream>
 #include <string>
@@ -19,21 +20,44 @@ struct PlainCounters {
 int main(int argc, char** argv) {
     std::uint64_t warmup = 100'000;
     std::uint64_t ops = 1'000'000;
+    std::vector<std::uint16_t> cpus;
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
         if (arg == "--warmup" && i + 1 < argc) warmup = std::stoull(argv[++i]);
         else if (arg == "--ops" && i + 1 < argc) ops = std::stoull(argv[++i]);
+        else if (arg == "--cpus" && i + 1 < argc) {
+            std::string list = argv[++i];
+            std::size_t pos = 0;
+            while (pos < list.size()) {
+                auto comma = list.find(',', pos);
+                auto token = list.substr(pos, comma == std::string::npos ? std::string::npos : comma - pos);
+                if (!token.empty()) cpus.push_back(static_cast<std::uint16_t>(std::stoul(token)));
+                if (comma == std::string::npos) break;
+                pos = comma + 1;
+            }
+        }
     }
 
     auto* c = sculpt::memory::TrackedAllocator<PlainCounters>{}.allocate(1);
     new (c) PlainCounters{};
 
+    std::atomic<bool> migrated{false};
     std::uint64_t t0 = sculpt::core::now_ns();
     std::thread t1([&] {
+        if (cpus.size() >= 1) (void)sculpt::core::pin_current_thread(cpus[0]);
+        const auto cpu0 = sculpt::core::current_cpu_id();
         for (std::uint64_t i = 0; i < warmup + ops; ++i) c->left = c->left + 1;
+        if (sculpt::core::current_cpu_id() != cpu0 || (cpus.size() >= 1 && cpu0 != cpus[0])) {
+            migrated.store(true, std::memory_order_relaxed);
+        }
     });
     std::thread t2([&] {
+        if (cpus.size() >= 2) (void)sculpt::core::pin_current_thread(cpus[1]);
+        const auto cpu1 = sculpt::core::current_cpu_id();
         for (std::uint64_t i = 0; i < warmup + ops; ++i) c->right = c->right + 1;
+        if (sculpt::core::current_cpu_id() != cpu1 || (cpus.size() >= 2 && cpu1 != cpus[1])) {
+            migrated.store(true, std::memory_order_relaxed);
+        }
     });
     t1.join();
     t2.join();
@@ -47,7 +71,7 @@ int main(int argc, char** argv) {
               << ",\"p99_ns\":" << (elapsed_ns / ops)
               << ",\"ops_per_s\":" << ((ops * 2ULL * 1'000'000'000ULL) / elapsed_ns)
               << ",\"digest\":\"" << std::hex << digest << std::dec << "\""
-              << ",\"migrated\":false}\n";
+              << ",\"migrated\":" << (migrated.load() ? "true" : "false") << "}\n";
 
     c->~PlainCounters();
     sculpt::memory::TrackedAllocator<PlainCounters>{}.deallocate(c, 1);

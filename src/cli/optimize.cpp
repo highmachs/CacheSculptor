@@ -148,6 +148,9 @@ void write_evidence(const std::filesystem::path& out_path,
     }
     ev["ratios"] = std::move(ratios);
 
+    if (!out_path.parent_path().empty()) {
+        std::filesystem::create_directories(out_path.parent_path());
+    }
     std::ofstream ofs(out_path, std::ios::trunc);
     ofs << core::dump_json(core::JsonValue(std::move(ev)), 2) << "\n";
 }

@@ -162,9 +162,17 @@ add_executable(hot_cold_bench fixtures/hot_cold/bench.cpp)
 target_link_libraries(hot_cold_bench PRIVATE sculpt_profiler sculpt_core)
 add_test(NAME hot_cold_bench COMMAND hot_cold_bench)
 
+add_executable(hot_cold_control fixtures/hot_cold/control.cpp)
+target_link_libraries(hot_cold_control PRIVATE sculpt_profiler sculpt_core)
+add_test(NAME hot_cold_control COMMAND hot_cold_control)
+
 add_executable(aos_soa_bench fixtures/aos_soa/bench.cpp)
 target_link_libraries(aos_soa_bench PRIVATE sculpt_profiler sculpt_core)
 add_test(NAME aos_soa_bench COMMAND aos_soa_bench)
+
+add_executable(aos_soa_control fixtures/aos_soa/control.cpp)
+target_link_libraries(aos_soa_control PRIVATE sculpt_profiler sculpt_core)
+add_test(NAME aos_soa_control COMMAND aos_soa_control)
 
 add_executable(lob_bench fixtures/real_world_lob/bench.cpp)
 target_link_libraries(lob_bench PRIVATE sculpt_profiler sculpt_core)
@@ -178,7 +186,9 @@ if(SCULPT_TRACE)
         fs_array
         fs_true_sharing
         hot_cold_bench
+        hot_cold_control
         aos_soa_bench
+        aos_soa_control
         lob_bench
     )
     foreach(t IN LISTS SCULPT_TRACE_TARGETS)
