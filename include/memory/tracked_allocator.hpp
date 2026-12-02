@@ -27,63 +27,16 @@ class TraceRegistry {
 public:
     static constexpr std::size_t kDefaultThreadBufferCapacity = 1'048'576;
 
-    static TraceRegistry& instance() noexcept {
-        static TraceRegistry reg;
-        return reg;
-    }
+    static TraceRegistry& instance() noexcept;
 
-    std::uint64_t record_birth(const char* type_name, const void* ptr, std::size_t size) noexcept {
-        const std::uint64_t id = next_alloc_id_.fetch_add(1, std::memory_order_relaxed);
-        const std::uint64_t ts = sculpt::core::now_ns();
-        std::lock_guard<std::mutex> lock(mu_);
-        events_.push_back(AllocationEvent{
-            id,
-            type_name ? std::string(type_name) : std::string("unknown"),
-            reinterpret_cast<std::uint64_t>(ptr),
-            static_cast<std::uint64_t>(size),
-            ts,
-            0
-        });
-        return id;
-    }
-
-    void record_death(std::uint64_t alloc_id) noexcept {
-        const std::uint64_t ts = sculpt::core::now_ns();
-        std::lock_guard<std::mutex> lock(mu_);
-        for (auto it = events_.rbegin(); it != events_.rend(); ++it) {
-            if (it->alloc_id == alloc_id) {
-                it->death_ns = ts;
-                return;
-            }
-        }
-    }
-
-    std::vector<AllocationEvent> drain_events() {
-        std::lock_guard<std::mutex> lock(mu_);
-        std::vector<AllocationEvent> out;
-        out.swap(events_);
-        return out;
-    }
-
-    std::vector<AllocationEvent> snapshot_events() const {
-        std::lock_guard<std::mutex> lock(mu_);
-        return events_;
-    }
-
-    void record_drop() noexcept {
-        dropped_count_.fetch_add(1, std::memory_order_relaxed);
-    }
-
-    std::uint64_t dropped_count() const noexcept {
-        return dropped_count_.load(std::memory_order_relaxed);
-    }
-
-    void reset() {
-        std::lock_guard<std::mutex> lock(mu_);
-        events_.clear();
-        dropped_count_.store(0, std::memory_order_relaxed);
-        next_alloc_id_.store(1, std::memory_order_relaxed);
-    }
+    std::uint64_t record_birth(const char* type_name, const void* ptr, std::size_t size) noexcept;
+    void record_death(std::uint64_t alloc_id) noexcept;
+    std::vector<AllocationEvent> drain_events();
+    std::vector<AllocationEvent> snapshot_events() const;
+    bool is_tracked(std::uint64_t addr) const noexcept;
+    void record_drop() noexcept;
+    std::uint64_t dropped_count() const noexcept;
+    void reset();
 
 private:
     TraceRegistry() = default;
@@ -175,5 +128,38 @@ public:
 private:
     std::uint64_t alloc_id_;
 };
+
+#ifdef SCULPT_TRACE_ENABLED
+extern "C" {
+void __sanitizer_cov_load1(std::uint8_t*);
+void __sanitizer_cov_load2(std::uint16_t*);
+void __sanitizer_cov_load4(std::uint32_t*);
+void __sanitizer_cov_load8(std::uint64_t*);
+void __sanitizer_cov_store1(std::uint8_t*);
+void __sanitizer_cov_store2(std::uint16_t*);
+void __sanitizer_cov_store4(std::uint32_t*);
+void __sanitizer_cov_store8(std::uint64_t*);
+}
+#endif
+
+template <typename T>
+inline T atomic_fetch_add(std::atomic<T>& a, T delta, std::memory_order order = std::memory_order_seq_cst) noexcept {
+#ifdef SCULPT_TRACE_ENABLED
+    if constexpr (sizeof(T) == 8) {
+        __sanitizer_cov_load8(reinterpret_cast<std::uint64_t*>(&a));
+        __sanitizer_cov_store8(reinterpret_cast<std::uint64_t*>(&a));
+    } else if constexpr (sizeof(T) == 4) {
+        __sanitizer_cov_load4(reinterpret_cast<std::uint32_t*>(&a));
+        __sanitizer_cov_store4(reinterpret_cast<std::uint32_t*>(&a));
+    } else if constexpr (sizeof(T) == 2) {
+        __sanitizer_cov_load2(reinterpret_cast<std::uint16_t*>(&a));
+        __sanitizer_cov_store2(reinterpret_cast<std::uint16_t*>(&a));
+    } else if constexpr (sizeof(T) == 1) {
+        __sanitizer_cov_load1(reinterpret_cast<std::uint8_t*>(&a));
+        __sanitizer_cov_store1(reinterpret_cast<std::uint8_t*>(&a));
+    }
+#endif
+    return a.fetch_add(delta, order);
+}
 
 } // namespace sculpt::memory

@@ -48,13 +48,13 @@ int main(int argc, char** argv) {
     std::thread t1([&] {
         if (cpus.size() >= 1) (void)sculpt::core::pin_current_thread(cpus[0]);
         for (std::uint64_t i = 0; i < warmup + ops; ++i) {
-            c->bid_updates.fetch_add(1, std::memory_order_relaxed);
+            sculpt::memory::atomic_fetch_add(c->bid_updates, std::uint64_t{1}, std::memory_order_relaxed);
         }
     });
     std::thread t2([&] {
         if (cpus.size() >= 2) (void)sculpt::core::pin_current_thread(cpus[1]);
         for (std::uint64_t i = 0; i < warmup + ops; ++i) {
-            c->ask_updates.fetch_add(1, std::memory_order_relaxed);
+            sculpt::memory::atomic_fetch_add(c->ask_updates, std::uint64_t{1}, std::memory_order_relaxed);
         }
     });
     t1.join();

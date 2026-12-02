@@ -2,6 +2,42 @@
   "schema_version": 1,
   "tools": [
     {
+      "name": "clang-cl",
+      "version": "23.1.7",
+      "path": "C:/Users/samar/.local/llvm/bin/clang-cl.exe",
+      "sha256": "91be9fca29b5750b4e407f530cc81b4f29783721a1818fdd14a288c78ef164d8"
+    },
+    {
+      "name": "clang++",
+      "version": "23.1.7",
+      "path": "C:/Users/samar/.local/llvm/bin/clang++.exe",
+      "sha256": "91be9fca29b5750b4e407f530cc81b4f29783721a1818fdd14a288c78ef164d8"
+    },
+    {
+      "name": "lld-link",
+      "version": "23.1.7",
+      "path": "C:/Users/samar/.local/llvm/bin/lld-link.exe",
+      "sha256": "2e75d9e8845917c36f73233d0fc6b3f7fca6d6e0423ed452dc54ede81feb9a6c"
+    },
+    {
+      "name": "llvm-pdbutil",
+      "version": "23.1.7",
+      "path": "C:/Users/samar/.local/llvm/bin/llvm-pdbutil.exe",
+      "sha256": "b76d39be3d61f2847047efa38bc7a473804cba8fd5b398cf3e3089ed2e7fbb4b"
+    },
+    {
+      "name": "llvm-dwarfdump",
+      "version": "23.1.7",
+      "path": "C:/Users/samar/.local/llvm/bin/llvm-dwarfdump.exe",
+      "sha256": "99480fb080ab7263d28998ba7394abefb1ce52f2f965c4b0b0566e19432befdb"
+    },
+    {
+      "name": "sccache",
+      "version": "0.20.1",
+      "path": "C:/Users/samar/AppData/Local/Microsoft/WinGet/Packages/Mozilla.sccache_Microsoft.Winget.Source_8wekyb3d8bbwe/sccache-v0.20.1-x86_64-pc-windows-msvc/sccache.exe",
+      "sha256": "c609e61c08458517b4549272548d1eb915edecab60cf91cef78d0af069be1855"
+    },
+    {
       "name": "cmake",
       "version": "cmake version 4.1.0",
       "path": "C:/mingw64/bin/cmake.exe",
@@ -12,12 +48,6 @@
       "version": "1.13.1",
       "path": "C:/mingw64/bin/ninja.exe",
       "sha256": "9737b2e18be4b2bea979760fff3b8983512bf78ef8cbfcc2c54eb5385d78ed7e"
-    },
-    {
-      "name": "g++",
-      "version": "g++.exe (MinGW-W64 x86_64-msvcrt-posix-seh, built by Brecht Sanders, r1) 15.2.0",
-      "path": "C:/mingw64/bin/g++.exe",
-      "sha256": "fcc30b960e524e46a1b98c2852cae713194d46ea1c9ae8c8785e605c71cf85e8"
     },
     {
       "name": "python",

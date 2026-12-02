@@ -25,10 +25,10 @@ int main(int argc, char** argv) {
 
     std::uint64_t t0 = sculpt::core::now_ns();
     std::thread t1([&] {
-        for (std::uint64_t i = 0; i < warmup + ops; ++i) c->shared_value.fetch_add(1, std::memory_order_relaxed);
+        for (std::uint64_t i = 0; i < warmup + ops; ++i) sculpt::memory::atomic_fetch_add(c->shared_value, std::uint64_t{1}, std::memory_order_relaxed);
     });
     std::thread t2([&] {
-        for (std::uint64_t i = 0; i < warmup + ops; ++i) c->shared_value.fetch_add(1, std::memory_order_relaxed);
+        for (std::uint64_t i = 0; i < warmup + ops; ++i) sculpt::memory::atomic_fetch_add(c->shared_value, std::uint64_t{1}, std::memory_order_relaxed);
     });
     t1.join();
     t2.join();

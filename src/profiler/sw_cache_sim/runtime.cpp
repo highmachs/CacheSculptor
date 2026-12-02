@@ -81,18 +81,22 @@ std::uint32_t current_pid() noexcept {
 }
 
 bool is_address_tracked(std::uint64_t addr) noexcept {
-    const auto events = sculpt::memory::TraceRegistry::instance().snapshot_events();
-    for (const auto& ev : events) {
-        if (ev.death_ns == 0 && addr >= ev.base && addr < ev.base + ev.size) {
-            return true;
-        }
-    }
-    return false;
+    return sculpt::memory::TraceRegistry::instance().is_tracked(addr);
 }
 
 } // namespace
 
 void record_access(std::uint64_t addr, std::uint8_t size, bool is_write, std::uint64_t ip) noexcept {
+    thread_local bool in_tracer = false;
+    if (in_tracer) {
+        return;
+    }
+    in_tracer = true;
+    struct Guard {
+        bool& flag;
+        ~Guard() { flag = false; }
+    } guard{in_tracer};
+
     if (!is_address_tracked(addr)) {
         return;
     }
@@ -187,6 +191,24 @@ std::expected<std::uint64_t, std::string> flush_trace(
     return all_samples.size();
 }
 
+namespace {
+struct AutoTraceFlusher {
+    ~AutoTraceFlusher() {
+        const char* trace_out = std::getenv("SCULPT_TRACE_OUT");
+        if (!trace_out || !*trace_out) {
+            return;
+        }
+        const char* obj_out = std::getenv("SCULPT_OBJECTS_OUT");
+        std::filesystem::path samples_p(trace_out);
+        std::filesystem::path objects_p = (obj_out && *obj_out)
+            ? std::filesystem::path(obj_out)
+            : (samples_p.parent_path() / "objects.json");
+        (void)flush_trace(samples_p, objects_p);
+    }
+};
+AutoTraceFlusher g_auto_trace_flusher;
+} // namespace
+
 } // namespace sculpt::profiler::sw
 
 extern "C" {
@@ -198,6 +220,9 @@ static inline std::uint64_t caller_ip() noexcept {
     return reinterpret_cast<std::uint64_t>(__builtin_return_address(0));
 #endif
 }
+
+void __sanitizer_cov_trace_pc_guard_init(std::uint32_t*, std::uint32_t*) {}
+void __sanitizer_cov_trace_pc_guard(std::uint32_t*) {}
 
 void __sanitizer_cov_load1(std::uint8_t* addr) {
     sculpt::profiler::sw::record_access(reinterpret_cast<std::uint64_t>(addr), 1, false, caller_ip());

@@ -9,16 +9,35 @@ option(SCULPT_ASAN "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 option(SCULPT_TRACE "Enable SanitizerCoverage load/store tracing on target fixtures" OFF)
 
 if(MSVC)
-    add_compile_options(/W4 /WX /permissive- /Zc:__cplusplus)
+    add_compile_definitions(NOMINMAX _CRT_SECURE_NO_WARNINGS)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+        add_compile_options(/W4 /WX /permissive- /Zc:__cplusplus -Wno-unused-command-line-argument)
+    else()
+        add_compile_options(/W4 /WX /permissive- /Zc:__cplusplus)
+    endif()
 else()
     add_compile_options(-Wall -Wextra -Wpedantic -Werror -Wno-maybe-uninitialized)
 endif()
 
 if(SCULPT_ASAN)
-    if(MSVC)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND MSVC)
+        add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all /Oy-)
+        execute_process(
+            COMMAND "${CMAKE_CXX_COMPILER}" -print-file-name=clang_rt.asan_dynamic-x86_64.lib
+            OUTPUT_VARIABLE SCULPT_ASAN_DYN_LIB
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+        )
+        get_filename_component(SCULPT_CLANG_RT_DIR "${SCULPT_ASAN_DYN_LIB}" DIRECTORY)
+        add_link_options(
+            "/LIBPATH:${SCULPT_CLANG_RT_DIR}"
+            "clang_rt.asan_dynamic-x86_64.lib"
+            "clang_rt.asan_dynamic_runtime_thunk-x86_64.lib"
+            "/wholearchive:clang_rt.asan_dynamic_runtime_thunk-x86_64.lib"
+        )
+    elseif(MSVC)
         add_compile_options(/fsanitize=address)
     else()
-        add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer)
+        add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
         add_link_options(-fsanitize=address,undefined)
     endif()
 endif()
@@ -126,13 +145,33 @@ add_test(NAME refusal_test COMMAND sculpt_refusal_tests)
 
 
 add_executable(hot_cold_bench fixtures/hot_cold/bench.cpp)
+target_link_libraries(hot_cold_bench PRIVATE sculpt_profiler sculpt_core)
 add_test(NAME hot_cold_bench COMMAND hot_cold_bench)
 
 add_executable(aos_soa_bench fixtures/aos_soa/bench.cpp)
+target_link_libraries(aos_soa_bench PRIVATE sculpt_profiler sculpt_core)
 add_test(NAME aos_soa_bench COMMAND aos_soa_bench)
 
 add_executable(lob_bench fixtures/real_world_lob/bench.cpp)
+target_link_libraries(lob_bench PRIVATE sculpt_profiler sculpt_core)
 add_test(NAME lob_bench COMMAND lob_bench)
+
+if(SCULPT_TRACE)
+    set(SCULPT_TRACE_TARGETS
+        fs_adjacent
+        fs_adjacent_padded
+        fs_plain
+        fs_array
+        fs_true_sharing
+        hot_cold_bench
+        aos_soa_bench
+        lob_bench
+    )
+    foreach(t IN LISTS SCULPT_TRACE_TARGETS)
+        target_compile_options(${t} PRIVATE -fsanitize-coverage=edge,trace-loads,trace-stores)
+        target_compile_definitions(${t} PRIVATE SCULPT_TRACE_ENABLED=1)
+    endforeach()
+endif()
 
 add_executable(sculpt_v3_tests tests/unit/v3_test.cpp)
 target_link_libraries(sculpt_v3_tests PRIVATE sculpt_validation sculpt_core)
