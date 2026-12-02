@@ -34,8 +34,14 @@ int cmd_profile(const std::vector<std::string>& args) {
     std::string backend_name = "sw";
     std::string out_dir;
 
+    std::vector<std::string> target_args;
     for (std::size_t i = 0; i < args.size(); ++i) {
-        if (args[i] == "--target" && i + 1 < args.size()) {
+        if (args[i] == "--") {
+            for (std::size_t j = i + 1; j < args.size(); ++j) {
+                target_args.push_back(args[j]);
+            }
+            break;
+        } else if (args[i] == "--target" && i + 1 < args.size()) {
             target = args[++i];
         } else if (args[i] == "--backend" && i + 1 < args.size()) {
             backend_name = args[++i];
@@ -61,7 +67,7 @@ int cmd_profile(const std::vector<std::string>& args) {
         return backend.error().exit_code;
     }
 
-    profiler::CollectRequest req{target, {}, out_dir};
+    profiler::CollectRequest req{target, std::move(target_args), out_dir};
     auto res = (*backend)->collect(req);
     if (!res) {
         std::fprintf(stderr, "%s\n", res.error().message.c_str());

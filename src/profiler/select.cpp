@@ -1,10 +1,20 @@
 #include "profiler/backend.hpp"
 #include "core/json.hpp"
+#include "core/sample_record.hpp"
+#include "core/sha256.hpp"
 
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#endif
 
 namespace sculpt::profiler {
 
@@ -29,14 +39,92 @@ public:
         }
         std::filesystem::create_directories(req.out_dir);
 
+        const auto bin_hash = core::sha256_file(req.target);
+        if (!bin_hash) {
+            return std::unexpected(BackendError{4, bin_hash.error()});
+        }
+
+        const auto samples_path = std::filesystem::absolute(req.out_dir / "samples.bin");
+        const auto objects_path = std::filesystem::absolute(req.out_dir / "objects.json");
+
+        struct EnvGuard {
+            EnvGuard(const std::string& s, const std::string& o) {
+#ifdef _WIN32
+                _putenv_s("SCULPT_TRACE_OUT", s.c_str());
+                _putenv_s("SCULPT_OBJECTS_OUT", o.c_str());
+#else
+                setenv("SCULPT_TRACE_OUT", s.c_str(), 1);
+                setenv("SCULPT_OBJECTS_OUT", o.c_str(), 1);
+#endif
+            }
+            ~EnvGuard() {
+#ifdef _WIN32
+                _putenv_s("SCULPT_TRACE_OUT", "");
+                _putenv_s("SCULPT_OBJECTS_OUT", "");
+#else
+                unsetenv("SCULPT_TRACE_OUT");
+                unsetenv("SCULPT_OBJECTS_OUT");
+#endif
+            }
+        } env_guard(samples_path.string(), objects_path.string());
+
+        auto target_cmd = std::filesystem::absolute(req.target);
+        target_cmd.make_preferred();
         std::ostringstream cmd;
-        cmd << "\"" << req.target.string() << "\"";
+        cmd << "\"" << target_cmd.string() << "\"";
         for (const auto& a : req.args) {
             cmd << " \"" << a << "\"";
         }
-        const int rc = std::system(cmd.str().c_str());
+        int rc = -1;
+#ifdef _WIN32
+        {
+            std::string cmdline = cmd.str();
+            STARTUPINFOA si{};
+            si.cb = sizeof(si);
+            PROCESS_INFORMATION pi{};
+            if (!CreateProcessA(
+                    target_cmd.string().c_str(),
+                    cmdline.data(),
+                    nullptr,
+                    nullptr,
+                    FALSE,
+                    0,
+                    nullptr,
+                    nullptr,
+                    &si,
+                    &pi)) {
+                return std::unexpected(BackendError{4, "CreateProcessA failed for " + target_cmd.string()});
+            }
+            WaitForSingleObject(pi.hProcess, INFINITE);
+            DWORD exit_code = 1;
+            GetExitCodeProcess(pi.hProcess, &exit_code);
+            CloseHandle(pi.hThread);
+            CloseHandle(pi.hProcess);
+            rc = static_cast<int>(exit_code);
+        }
+#else
+        rc = std::system(cmd.str().c_str());
+#endif
         if (rc != 0) {
             return std::unexpected(BackendError{4, "Target execution exited with code " + std::to_string(rc)});
+        }
+
+        if (!std::filesystem::exists(samples_path)) {
+            return std::unexpected(BackendError{4, "samples.bin was not produced at " + samples_path.string()});
+        }
+
+        core::FileHeader hdr{};
+        {
+            std::ifstream ifs(samples_path, std::ios::binary);
+            if (!ifs || !ifs.read(reinterpret_cast<char*>(&hdr), sizeof(hdr))) {
+                return std::unexpected(BackendError{4, "Failed to read samples.bin header"});
+            }
+        }
+        if (std::memcmp(hdr.magic, "SCLPSMP1", 8) != 0 || hdr.version != 1 || hdr.record_size != sizeof(core::Sample)) {
+            return std::unexpected(BackendError{4, "Invalid samples.bin header"});
+        }
+        if (hdr.dropped_count > 0) {
+            return std::unexpected(BackendError{4, "Trace dropped " + std::to_string(hdr.dropped_count) + " records"});
         }
 
         const auto run_json_path = req.out_dir / "run.json";
@@ -44,7 +132,7 @@ public:
         run_obj["schema_version"] = 1;
         run_obj["run_id"] = req.out_dir.filename().string();
         run_obj["target"] = req.target.stem().string();
-        run_obj["binary_sha256"] = "0000000000000000000000000000000000000000000000000000000000000000";
+        run_obj["binary_sha256"] = *bin_hash;
         run_obj["backend"] = "sw";
         run_obj["evidence_tag"] = "SW_CONTENTION";
         core::JsonObject tv;
@@ -55,8 +143,8 @@ public:
         run_obj["unavailable_events"] = std::move(unavail);
         run_obj["samples_file"] = "samples.bin";
         run_obj["objects_file"] = "objects.json";
-        run_obj["record_count"] = 0;
-        run_obj["dropped_count"] = 0;
+        run_obj["record_count"] = static_cast<std::int64_t>(hdr.record_count);
+        run_obj["dropped_count"] = static_cast<std::int64_t>(hdr.dropped_count);
 
         std::ofstream ofs(run_json_path, std::ios::trunc);
         ofs << core::dump_json(core::JsonValue(std::move(run_obj)), 2) << "\n";

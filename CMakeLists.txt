@@ -49,6 +49,7 @@ enable_testing()
 add_library(sculpt_core STATIC
     src/core/json.cpp
     src/core/object_registry.cpp
+    src/core/sha256.cpp
     $<$<PLATFORM_ID:Windows>:src/core/topology_win.cpp>
     $<$<NOT:$<PLATFORM_ID:Windows>>:src/core/topology_linux.cpp>
 )
@@ -93,6 +94,9 @@ add_executable(sculpt
     src/cli/assert.cpp
 )
 target_link_libraries(sculpt PRIVATE sculpt_validation sculpt_patching sculpt_analysis sculpt_profiler sculpt_core)
+if(WIN32)
+    target_link_libraries(sculpt PRIVATE ws2_32)
+endif()
 
 # Unit tests
 add_executable(sculpt_unit_tests
