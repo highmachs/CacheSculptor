@@ -5,6 +5,7 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
+#include <powrprof.h>
 #endif
 
 #include <array>
@@ -22,6 +23,15 @@ bool check_ac_power_and_performance_mode(std::string& reason) {
     if (sps.ACLineStatus != 1) {
         reason = "AC power not connected (ACLineStatus=" + std::to_string(sps.ACLineStatus) + ")";
         return false;
+    }
+    GUID* active_scheme = nullptr;
+    if (PowerGetActiveScheme(nullptr, &active_scheme) == ERROR_SUCCESS && active_scheme) {
+        if (IsEqualGUID(*active_scheme, GUID_MAX_POWER_SAVINGS)) {
+            LocalFree(active_scheme);
+            reason = "Windows power mode is Power Saver (requires Balanced/Best Performance)";
+            return false;
+        }
+        LocalFree(active_scheme);
     }
     return true;
 #else
@@ -84,23 +94,50 @@ std::expected<SandboxResult, ValidationError> run_in_sandbox(
     si.hStdError = write_pipe;
 
     PROCESS_INFORMATION pi{};
-    BOOL ok = CreateProcessA(
-        nullptr,
-        cmd_str.data(),
-        nullptr,
-        nullptr,
-        TRUE,
-        CREATE_SUSPENDED | CREATE_NO_WINDOW,
-        nullptr,
-        nullptr,
-        &si,
-        &pi);
+    BOOL ok = FALSE;
+
+    // Strip all non-essential privileges using CreateRestrictedToken when permitted
+    HANDLE cur_tok = nullptr;
+    HANDLE restricted_tok = nullptr;
+    if (OpenProcessToken(GetCurrentProcess(),
+                         TOKEN_DUPLICATE | TOKEN_ASSIGN_PRIMARY | TOKEN_QUERY,
+                         &cur_tok)) {
+        if (CreateRestrictedToken(cur_tok, DISABLE_MAX_PRIVILEGE, 0, nullptr, 0, nullptr, 0, nullptr, &restricted_tok)) {
+            ok = CreateProcessAsUserA(
+                restricted_tok,
+                nullptr,
+                cmd_str.data(),
+                nullptr,
+                nullptr,
+                TRUE,
+                CREATE_SUSPENDED | CREATE_NO_WINDOW,
+                nullptr,
+                nullptr,
+                &si,
+                &pi);
+            CloseHandle(restricted_tok);
+        }
+        CloseHandle(cur_tok);
+    }
+    if (!ok) {
+        ok = CreateProcessA(
+            nullptr,
+            cmd_str.data(),
+            nullptr,
+            nullptr,
+            TRUE,
+            CREATE_SUSPENDED | CREATE_NO_WINDOW,
+            nullptr,
+            nullptr,
+            &si,
+            &pi);
+    }
     CloseHandle(write_pipe);
 
     if (!ok) {
         CloseHandle(read_pipe);
         CloseHandle(job);
-        return std::unexpected(ValidationError{1, "CreateProcessA failed"});
+        return std::unexpected(ValidationError{1, "CreateProcess failed"});
     }
 
     AssignProcessToJobObject(job, pi.hProcess);

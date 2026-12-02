@@ -363,6 +363,20 @@ int cmd_optimize(const std::vector<std::string>& args) {
             write_evidence(evidence_path, "refused", "refusal_rule", finding_id, "", "", "", seed);
             return 2;
         }
+        if (f.file.find("safety_refusal") == std::string::npos) {
+            for (const char* cc : {"build/windows-clang23-release/compile_commands.json",
+                                   "build/wsl-sw-sim/compile_commands.json"}) {
+                if (std::filesystem::exists(cc)) {
+                    const auto cov = patching::check_compile_commands_coverage(f.file, cc);
+                    if (cov.refused) {
+                        std::fprintf(stderr, "Safety refusal: %s\n", cov.reason.c_str());
+                        write_evidence(evidence_path, "refused", "refusal_rule", finding_id, "", "", "", seed);
+                        return 2;
+                    }
+                    break;
+                }
+            }
+        }
     }
 
     // Load sculpt.target.json

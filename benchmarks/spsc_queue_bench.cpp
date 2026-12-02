@@ -37,7 +37,7 @@ int main(int argc, char** argv) {
     const std::uint64_t total = warmup + ops;
     const auto t0 = sculpt::core::now_ns();
     {
-        std::jthread prod([&] {
+        std::thread prod([&] {
             if (cpus.size() >= 1) (void)sculpt::core::pin_current_thread(cpus[0]);
             const auto cpu0 = sculpt::core::current_cpu_id();
             for (std::uint64_t i = 0; i < total; ++i) {
@@ -47,7 +47,7 @@ int main(int argc, char** argv) {
                 migrated.store(true, std::memory_order_relaxed);
             }
         });
-        std::jthread cons([&] {
+        std::thread cons([&] {
             if (cpus.size() >= 2) (void)sculpt::core::pin_current_thread(cpus[1]);
             const auto cpu1 = sculpt::core::current_cpu_id();
             for (std::uint64_t i = 0; i < total; ++i) {
@@ -59,6 +59,8 @@ int main(int argc, char** argv) {
                 migrated.store(true, std::memory_order_relaxed);
             }
         });
+        prod.join();
+        cons.join();
     }
     const auto ns = sculpt::core::now_ns() - t0;
     const double ops_per_s = ns > 0 ? (static_cast<double>(ops) * 1e9 / static_cast<double>(ns)) : 0.0;

@@ -7,7 +7,7 @@
 [![CI](https://github.com/highmachs/CacheSculptor/actions/workflows/ci.yml/badge.svg)](https://github.com/highmachs/CacheSculptor/actions/workflows/ci.yml)
 ![C++23](https://img.shields.io/badge/C%2B%2B-23-00599C?logo=cplusplus&logoColor=white)
 ![Clang 23](https://img.shields.io/badge/LLVM%2FClang-23.1.7-262D3A?logo=llvm&logoColor=white)
-![Sanitizers](https://img.shields.io/badge/ASan%20%2B%20UBSan-16%2F16%20Passing-2ea44f)
+![Sanitizers](https://img.shields.io/badge/ASan%20%2B%20UBSan%20%2B%20TSan-17%2F17%20Passing-2ea44f)
 ![Platform](https://img.shields.io/badge/Windows%2011%20%7C%20Linux-x86__64-0078D6)
 
 *AI proposes offline. Deterministic compilers, sanitizers, and paired bootstrap statistics decide.*
@@ -38,7 +38,8 @@ Hardware profilers like VTune and `perf` tell you *which cache line* or *which f
 | **Contention reduction** (real `sw_cache_sim`) | **`0.001727`** (**99.83% fewer ownership changes**) | `<= 0.70` | [RESULTS.md](docs/RESULTS.md) |
 | **Attribution corpus** (`44` labelled cases) | **`100%` precision · `100%` recall · `100%` field accuracy** | `>= 95%` | [expected.json](tests/attribution/expected.json) |
 | **Safety refusal corpus** (`9` standalone `.cpp` targets) | **`9/9` exited `2`** (`0` unsafe patches accepted) | `0` accepted | [refusal_test.cpp](tests/safety_refusal/refusal_test.cpp) |
-| **Sanitizers & Unit Tests** (`release` + `asan+ubsan`) | **`16/16` CTest passed** on both presets | `100%` pass | [CMakeLists.txt](CMakeLists.txt) |
+| **AoS → SoA `p99` & throughput** (`aos_soa_bench` vs `aos_soa_opt`) | **`0.1755`** `[0.1660, 0.1840]` (**`5.201x`** throughput) | `<= 0.90`, `>= 0.98` | [RESULTS.md](docs/RESULTS.md) |
+| **Sanitizers & Unit Tests** (`release`, `asan+ubsan`, Docker `tsan`) | **`17/17` CTest passed** on all 3 presets | `100%` pass | [CMakeLists.txt](CMakeLists.txt) |
 | **Local LLM Schema Planning** (`qwen3:4b`, 100 trials) | **`100/100` valid** · `P50=1.98s` · `P95=3.02s` | `>= 95/100`, `<= 8s` | [S4.md](docs/spikes/S4.md) |
 
 ---
@@ -72,7 +73,7 @@ cmake --preset windows-clang23-release && cmake --build --preset windows-clang23
 cmake --preset windows-clang23-trace   && cmake --build --preset windows-clang23-trace
 cmake --preset windows-clang23-asan    && cmake --build --preset windows-clang23-asan
 
-# 2. Run the full test suite (16 tests including 44-case attribution & 9 E2E safety refusals)
+# 2. Run the full test suite (17 tests including 44-case attribution & 9 E2E safety refusals)
 ctest --test-dir build/windows-clang23-release --output-on-failure
 ctest --test-dir build/windows-clang23-asan --output-on-failure
 

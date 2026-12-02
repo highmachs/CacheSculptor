@@ -21,6 +21,12 @@ namespace sculpt::profiler {
 namespace vtune {
 std::unique_ptr<ProfilerBackend> make_vtune_backend();
 }
+namespace win_etw {
+std::unique_ptr<ProfilerBackend> make_win_etw_backend();
+}
+namespace linux_perf {
+std::unique_ptr<ProfilerBackend> make_linux_perf_backend();
+}
 
 namespace {
 
@@ -174,8 +180,8 @@ std::expected<std::unique_ptr<ProfilerBackend>, BackendError> select_backend(con
     if (name == "sw") return std::make_unique<SwBackend>();
     if (name == "vtune") return vtune::make_vtune_backend();
     if (name == "uprof") return std::make_unique<AbsentBackend>("uprof", "HW_AMD_IBS");
-    if (name == "etw") return std::make_unique<AbsentBackend>("etw", "HW_WIN_ETW");
-    if (name == "perf") return std::make_unique<AbsentBackend>("perf", "HW_LINUX_PERF");
+    if (name == "etw") return win_etw::make_win_etw_backend();
+    if (name == "perf") return linux_perf::make_linux_perf_backend();
     return std::unexpected(BackendError{4, "Unknown backend: " + name});
 }
 

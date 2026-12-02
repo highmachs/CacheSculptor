@@ -61,8 +61,8 @@ std::filesystem::path find_clang_cl() {
 #endif
 }
 
-std::filesystem::path find_vsdevcmd() {
 #ifdef _WIN32
+std::filesystem::path find_vsdevcmd() {
     const char* candidates[] = {
         "C:/Program Files/Microsoft Visual Studio/2026/BuildTools/Common7/Tools/VsDevCmd.bat",
         "C:/Program Files/Microsoft Visual Studio/2022/BuildTools/Common7/Tools/VsDevCmd.bat",
@@ -71,9 +71,9 @@ std::filesystem::path find_vsdevcmd() {
     for (const char* c : candidates) {
         if (std::filesystem::exists(c)) return c;
     }
-#endif
     return {};
 }
+#endif
 
 std::filesystem::path find_compile_commands(const std::filesystem::path& dir_hint) {
     if (!dir_hint.empty()) {
@@ -406,6 +406,7 @@ extract_layouts_from_source(const std::filesystem::path& source_path,
         if (content.empty()) continue;
 
         if (content.find("vftable pointer") != std::string::npos ||
+            content.find("vtable pointer") != std::string::npos ||
             content.find("vbptr") != std::string::npos ||
             content.find("(vbase)") != std::string::npos) {
             cur.has_virtual = true;

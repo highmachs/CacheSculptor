@@ -1,4 +1,5 @@
-cmake_minimum_required(VERSION 4.1)
+cmake_minimum_required(VERSION 3.28)
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 project(CacheSculptor VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
@@ -6,6 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(SCULPT_ASAN "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+option(SCULPT_TSAN "Enable ThreadSanitizer (Linux/WSL2)" OFF)
 option(SCULPT_TRACE "Enable SanitizerCoverage load/store tracing on target fixtures" OFF)
 
 if(MSVC)
@@ -16,7 +18,11 @@ if(MSVC)
         add_compile_options(/W4 /WX /permissive- /Zc:__cplusplus)
     endif()
 else()
-    add_compile_options(-Wall -Wextra -Wpedantic -Werror -Wno-maybe-uninitialized)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+        add_compile_options(-Wall -Wextra -Wpedantic -Werror)
+    else()
+        add_compile_options(-Wall -Wextra -Wpedantic -Werror -Wno-maybe-uninitialized)
+    endif()
 endif()
 
 if(SCULPT_ASAN)
@@ -42,6 +48,11 @@ if(SCULPT_ASAN)
     endif()
 endif()
 
+if(SCULPT_TSAN AND NOT WIN32)
+    add_compile_options(-fsanitize=thread -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=thread)
+endif()
+
 include(CTest)
 enable_testing()
 
@@ -63,6 +74,8 @@ add_library(sculpt_profiler STATIC
     src/profiler/select.cpp
     src/profiler/sw_cache_sim/runtime.cpp
     src/profiler/win_vtune/adapter.cpp
+    src/profiler/win_etw/adapter.cpp
+    src/profiler/linux_perf/adapter.cpp
 )
 target_link_libraries(sculpt_profiler PUBLIC sculpt_core)
 
@@ -89,8 +102,12 @@ add_library(sculpt_validation STATIC
     src/validation/worktree.cpp
     src/benchmark/runner.cpp
     $<$<PLATFORM_ID:Windows>:src/validation/sandbox_win.cpp>
+    $<$<NOT:$<PLATFORM_ID:Windows>>:src/validation/sandbox_posix.cpp>
 )
 target_link_libraries(sculpt_validation PUBLIC sculpt_core)
+if(WIN32)
+    target_link_libraries(sculpt_validation PUBLIC powrprof advapi32)
+endif()
 
 # CLI executable
 add_executable(sculpt
@@ -162,6 +179,10 @@ add_executable(hot_cold_bench fixtures/hot_cold/bench.cpp)
 target_link_libraries(hot_cold_bench PRIVATE sculpt_profiler sculpt_core)
 add_test(NAME hot_cold_bench COMMAND hot_cold_bench)
 
+add_executable(hot_cold_split fixtures/hot_cold/bench.cpp)
+target_compile_definitions(hot_cold_split PRIVATE SCULPT_SPLIT=1)
+target_link_libraries(hot_cold_split PRIVATE sculpt_profiler sculpt_core)
+
 add_executable(hot_cold_control fixtures/hot_cold/control.cpp)
 target_link_libraries(hot_cold_control PRIVATE sculpt_profiler sculpt_core)
 add_test(NAME hot_cold_control COMMAND hot_cold_control)
@@ -170,6 +191,10 @@ add_executable(aos_soa_bench fixtures/aos_soa/bench.cpp)
 target_link_libraries(aos_soa_bench PRIVATE sculpt_profiler sculpt_core)
 add_test(NAME aos_soa_bench COMMAND aos_soa_bench)
 
+add_executable(aos_soa_opt fixtures/aos_soa/bench.cpp)
+target_compile_definitions(aos_soa_opt PRIVATE SCULPT_SOA=1)
+target_link_libraries(aos_soa_opt PRIVATE sculpt_profiler sculpt_core)
+
 add_executable(aos_soa_control fixtures/aos_soa/control.cpp)
 target_link_libraries(aos_soa_control PRIVATE sculpt_profiler sculpt_core)
 add_test(NAME aos_soa_control COMMAND aos_soa_control)
@@ -177,6 +202,10 @@ add_test(NAME aos_soa_control COMMAND aos_soa_control)
 add_executable(lob_bench fixtures/real_world_lob/bench.cpp)
 target_link_libraries(lob_bench PRIVATE sculpt_profiler sculpt_core)
 add_test(NAME lob_bench COMMAND lob_bench)
+
+add_executable(lob_control fixtures/real_world_lob/control.cpp)
+target_link_libraries(lob_control PRIVATE sculpt_profiler sculpt_core)
+add_test(NAME lob_control COMMAND lob_control)
 
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/benchmarks/external/SPSCQueue/include/rigtorp/SPSCQueue.h")
     set(SPSCQUEUE_INC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/benchmarks/external/SPSCQueue/include")

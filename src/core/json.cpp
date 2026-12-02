@@ -110,9 +110,10 @@ private:
         }
         const std::string_view tok = s_.substr(start, pos_ - start);
         if (is_float) {
-            double d = 0.0;
-            auto [ptr, ec] = std::from_chars(tok.data(), tok.data() + tok.size(), d);
-            if (ec != std::errc{} || ptr != tok.data() + tok.size()) {
+            std::string tmp(tok);
+            char* endptr = nullptr;
+            const double d = std::strtod(tmp.c_str(), &endptr);
+            if (!endptr || endptr != tmp.c_str() + tmp.size()) {
                 return std::unexpected("Invalid float");
             }
             return JsonValue(d);

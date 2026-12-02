@@ -39,12 +39,13 @@ int main() {
         sculpt::memory::TrackedAllocator<TestPair> alloc;
         TestPair* ptr = alloc.allocate(1);
         new (ptr) TestPair{1, 2};
-        std::jthread t([ptr, &alloc] {
+        std::thread t([ptr, &alloc] {
             __sanitizer_cov_load8(&ptr->a);
             __sanitizer_cov_store8(&ptr->b);
             ptr->~TestPair();
             alloc.deallocate(ptr, 1);
         });
+        t.join();
     }
 
     // 2. TrackStackObject test

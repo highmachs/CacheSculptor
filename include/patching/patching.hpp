@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <expected>
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -31,6 +32,10 @@ struct RefusalResult {
 RefusalResult check_refusal(
     const sculpt::memory::StructLayout& layout,
     const std::string& source_text);
+
+RefusalResult check_compile_commands_coverage(
+    const std::filesystem::path& source_path,
+    const std::filesystem::path& compile_commands_path);
 
 std::expected<PatchPlan, std::string> plan_from_finding(
     const sculpt::analysis::Finding& finding,

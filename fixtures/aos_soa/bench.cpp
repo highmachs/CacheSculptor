@@ -2,6 +2,7 @@
 #include "core/topology.hpp"
 #include "memory/tracked_allocator.hpp"
 
+#include <array>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -13,6 +14,19 @@ struct Particle {
     float y{2.0f};
     float z{3.0f};
     std::uint8_t metadata[64]{};
+};
+
+struct ParticleSoA {
+    std::vector<float, sculpt::memory::TrackedAllocator<float>> x;
+    std::vector<float> y;
+    std::vector<float> z;
+    std::vector<std::array<std::uint8_t, 64>> metadata;
+
+    explicit ParticleSoA(std::size_t n)
+        : x(n, 1.0f, sculpt::memory::TrackedAllocator<float>("ParticleSoA::x")),
+          y(n, 2.0f),
+          z(n, 3.0f),
+          metadata(n) {}
 };
 
 int main(int argc, char** argv) {
@@ -39,15 +53,31 @@ int main(int argc, char** argv) {
     if (!cpus.empty()) (void)sculpt::core::pin_current_thread(cpus[0]);
     const auto cpu0 = sculpt::core::current_cpu_id();
 
+    constexpr std::size_t kCount = 65536;
+    constexpr std::size_t kMask = kCount - 1;
+#ifdef SCULPT_SOA
+    ParticleSoA pts(kCount);
+    const float* px = pts.x.data();
+#else
     std::vector<Particle, sculpt::memory::TrackedAllocator<Particle>> pts(
-        10000, Particle{}, sculpt::memory::TrackedAllocator<Particle>("Particle"));
+        kCount, Particle{}, sculpt::memory::TrackedAllocator<Particle>("Particle"));
+#endif
+
     double acc = 0.0;
     for (std::uint64_t i = 0; i < warmup; ++i) {
-        acc += pts[i % pts.size()].x;
+#ifdef SCULPT_SOA
+        acc += px[(i * 7) & kMask];
+#else
+        acc += pts[(i * 7) & kMask].x;
+#endif
     }
     const auto t0 = sculpt::core::now_ns();
     for (std::uint64_t i = 0; i < ops; ++i) {
-        acc += pts[i % pts.size()].x;
+#ifdef SCULPT_SOA
+        acc += px[(i * 7) & kMask];
+#else
+        acc += pts[(i * 7) & kMask].x;
+#endif
     }
     const auto ns = sculpt::core::now_ns() - t0;
     const bool migrated = (sculpt::core::current_cpu_id() != cpu0) || (!cpus.empty() && cpu0 != cpus[0]);

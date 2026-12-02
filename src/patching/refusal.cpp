@@ -1,4 +1,9 @@
 #include "patching/patching.hpp"
+#include "core/json.hpp"
+
+#include <cctype>
+#include <fstream>
+#include <sstream>
 
 namespace sculpt::patching {
 
@@ -75,6 +80,36 @@ RefusalResult check_refusal(
         }
     }
     return {false, ""};
+}
+
+RefusalResult check_compile_commands_coverage(
+    const std::filesystem::path& source_path,
+    const std::filesystem::path& compile_commands_path) {
+    if (compile_commands_path.empty() || !std::filesystem::exists(compile_commands_path)) {
+        return {false, ""};
+    }
+    std::ifstream ifs(compile_commands_path);
+    std::ostringstream ss;
+    ss << ifs.rdbuf();
+    auto parsed = core::parse_json(ss.str());
+    if (!parsed || !parsed->as_array()) {
+        return {false, ""};
+    }
+    std::error_code ec;
+    const auto target_canon = std::filesystem::weakly_canonical(source_path, ec);
+    const std::string target_fname = source_path.filename().string();
+    for (const auto& entry : *parsed->as_array()) {
+        const auto* obj = entry.as_object();
+        if (!obj) continue;
+        auto it = obj->find("file");
+        if (it == obj->end() || !it->second.as_string()) continue;
+        const std::filesystem::path ep(*it->second.as_string());
+        if (std::filesystem::weakly_canonical(ep, ec) == target_canon ||
+            ep.filename().string() == target_fname) {
+            return {false, ""};
+        }
+    }
+    return {true, "use_site_outside_compile_commands"};
 }
 
 } // namespace sculpt::patching
