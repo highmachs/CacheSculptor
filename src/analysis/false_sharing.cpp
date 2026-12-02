@@ -38,8 +38,8 @@ std::vector<Finding> detect_false_and_true_sharing(
         bool has_writer{false};
         std::set<std::uint32_t> threads;
         std::map<std::string, FieldStats> field_stats;
-        // Track per-byte threads to check if any byte is shared across threads
-        std::map<std::size_t, std::set<std::uint32_t>> byte_threads;
+        // Track per-byte thread access counts to check if any byte is genuinely shared across threads
+        std::map<std::size_t, std::map<std::uint32_t, std::uint64_t>> byte_thread_counts;
     };
 
     // Key: (struct_name, cache_line)
@@ -88,7 +88,7 @@ std::vector<Finding> detect_false_and_true_sharing(
         }
 
         for (std::uint8_t b = 0; b < s.access_size; ++b) {
-            ls.byte_threads[attr->field_offset + b].insert(s.tid);
+            ls.byte_thread_counts[attr->field_offset + b][s.tid] += 1;
         }
     }
 
@@ -102,9 +102,16 @@ std::vector<Finding> detect_false_and_true_sharing(
         }
 
         bool bytes_overlap = false;
-        for (const auto& [off, tids] : ls.byte_threads) {
+        for (const auto& [off, tcounts] : ls.byte_thread_counts) {
             (void)off;
-            if (tids.size() >= 2) {
+            std::size_t active_threads = 0;
+            for (const auto& [tid, cnt] : tcounts) {
+                (void)tid;
+                if (cnt >= 10) {
+                    ++active_threads;
+                }
+            }
+            if (active_threads >= 2) {
                 bytes_overlap = true;
                 break;
             }

@@ -75,6 +75,14 @@ add_library(sculpt_analysis STATIC
 )
 target_link_libraries(sculpt_analysis PUBLIC sculpt_core)
 
+# Symbols library
+add_library(sculpt_symbols STATIC
+    src/symbols/clang_ast_mapper/mapper.cpp
+    src/symbols/pdb_reader/reader.cpp
+    src/symbols/dwarf_reader/reader.cpp
+)
+target_link_libraries(sculpt_symbols PUBLIC sculpt_core)
+
 # Validation library
 add_library(sculpt_validation STATIC
     src/validation/stats.cpp
@@ -93,7 +101,7 @@ add_executable(sculpt
     src/cli/compare.cpp
     src/cli/assert.cpp
 )
-target_link_libraries(sculpt PRIVATE sculpt_validation sculpt_patching sculpt_analysis sculpt_profiler sculpt_core)
+target_link_libraries(sculpt PRIVATE sculpt_validation sculpt_patching sculpt_analysis sculpt_symbols sculpt_profiler sculpt_core)
 if(WIN32)
     target_link_libraries(sculpt PRIVATE ws2_32)
 endif()
@@ -124,7 +132,7 @@ target_link_libraries(fs_adjacent_padded PRIVATE sculpt_profiler sculpt_core)
 
 # V1 Unit Tests
 add_executable(sculpt_v1_tests tests/unit/v1_test.cpp)
-target_link_libraries(sculpt_v1_tests PRIVATE sculpt_analysis sculpt_core)
+target_link_libraries(sculpt_v1_tests PRIVATE sculpt_analysis sculpt_symbols sculpt_core)
 add_test(NAME v1_test COMMAND sculpt_v1_tests)
 
 add_executable(sculpt_attribution_tests

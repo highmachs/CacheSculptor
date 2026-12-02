@@ -3,6 +3,7 @@
 #include "core/sample_record.hpp"
 #include "memory/layout_metadata.hpp"
 #include "memory/object_registry.hpp"
+#include "symbols/layout_extractor.hpp"
 
 #include <cstdio>
 #include <filesystem>
@@ -20,16 +21,54 @@ std::string read_file_str(const std::filesystem::path& p) {
     oss << f.rdbuf();
     return oss.str();
 }
+
+std::string normalize_type_name(std::string s) {
+    for (const char* pfx : {"struct ", "class ", "union "}) {
+        const std::size_t len = std::char_traits<char>::length(pfx);
+        if (s.rfind(pfx, 0) == 0) {
+            return s.substr(len);
+        }
+    }
+    return s;
+}
+
+std::filesystem::path discover_target_json(const std::string& target_name) {
+    std::vector<std::filesystem::path> candidates;
+    for (const auto& base : {"fixtures", "benchmarks"}) {
+        if (!std::filesystem::exists(base)) continue;
+        for (const auto& entry : std::filesystem::recursive_directory_iterator(base)) {
+            if (entry.is_regular_file() && entry.path().filename() == "sculpt.target.json") {
+                candidates.push_back(entry.path());
+            }
+        }
+    }
+    for (const auto& p : candidates) {
+        auto parsed = sculpt::core::parse_json(read_file_str(p));
+        if (!parsed || !parsed->as_object()) continue;
+        const auto* o = parsed->as_object();
+        auto check = [&](const char* key) {
+            auto it = o->find(key);
+            return it != o->end() && it->second.as_string() && *it->second.as_string() == target_name;
+        };
+        if (check("cmake_target") || check("name")) {
+            return p;
+        }
+    }
+    return {};
+}
 } // namespace
 
 int cmd_analyze(const std::vector<std::string>& args) {
     std::filesystem::path run_dir;
     std::filesystem::path sarif_out;
+    std::filesystem::path target_json_path;
     for (std::size_t i = 0; i < args.size(); ++i) {
         if (args[i] == "--run" && i + 1 < args.size()) {
             run_dir = args[++i];
         } else if (args[i] == "--sarif" && i + 1 < args.size()) {
             sarif_out = args[++i];
+        } else if (args[i] == "--target" && i + 1 < args.size()) {
+            target_json_path = args[++i];
         } else {
             std::fprintf(stderr, "Unknown argument for analyze: %s\n", args[i].c_str());
             return 4;
@@ -84,7 +123,7 @@ int cmd_analyze(const std::vector<std::string>& args) {
                     if (!o) continue;
                     sculpt::memory::ObjectInstance inst{};
                     inst.alloc_id = static_cast<std::uint64_t>(*o->at("alloc_id").as_int());
-                    inst.type_name = *o->at("type").as_string();
+                    inst.type_name = normalize_type_name(*o->at("type").as_string());
                     inst.base = std::strtoull(o->at("base").as_string()->c_str(), nullptr, 16);
                     inst.size = static_cast<std::uint64_t>(*o->at("size").as_int());
                     inst.birth_ns = static_cast<std::uint64_t>(*o->at("birth_ns").as_int());
@@ -98,6 +137,71 @@ int cmd_analyze(const std::vector<std::string>& args) {
     }
 
     std::vector<sculpt::memory::StructLayout> layouts;
+    if (target_json_path.empty()) {
+        if (auto it = run_parsed->as_object()->find("target");
+            it != run_parsed->as_object()->end() && it->second.as_string()) {
+            target_json_path = discover_target_json(*it->second.as_string());
+        }
+    }
+    if (!target_json_path.empty() && std::filesystem::exists(target_json_path)) {
+        const auto tj = sculpt::core::parse_json(read_file_str(target_json_path));
+        if (tj && tj->as_object()) {
+            const auto* to = tj->as_object();
+            if (auto it = to->find("editable_files"); it != to->end() && it->second.as_array()) {
+                for (const auto& fitem : *it->second.as_array()) {
+                    if (!fitem.as_string()) continue;
+                    auto ext = sculpt::symbols::extract_layouts_from_source(*fitem.as_string());
+                    if (!ext) {
+                        std::fprintf(stderr, "Layout extraction failed: %s\n", ext.error().message.c_str());
+                        return 1;
+                    }
+                    layouts.insert(layouts.end(), ext->begin(), ext->end());
+                }
+            }
+            if (auto it = to->find("structs"); it != to->end() && it->second.as_array() && !it->second.as_array()->empty()) {
+                std::vector<sculpt::memory::StructLayout> filtered;
+                for (const auto& l : layouts) {
+                    for (const auto& sn : *it->second.as_array()) {
+                        if (sn.as_string() && *sn.as_string() == l.name) {
+                            filtered.push_back(l);
+                            break;
+                        }
+                    }
+                }
+                if (!filtered.empty()) {
+                    layouts = std::move(filtered);
+                }
+            }
+            if (auto it = to->find("cmake_target"); it != to->end() && it->second.as_string() && !layouts.empty()) {
+                const std::string cname = *it->second.as_string();
+#ifdef _WIN32
+                for (const char* bdir : {"build/windows-clang23-trace", "build/windows-clang23-release"}) {
+                    const auto pdb = std::filesystem::path(bdir) / (cname + ".pdb");
+                    if (std::filesystem::exists(pdb)) {
+                        auto chk = sculpt::symbols::cross_check_pdb(pdb, layouts);
+                        if (!chk) {
+                            std::fprintf(stderr, "%s\n", chk.error().message.c_str());
+                            return 1;
+                        }
+                        break;
+                    }
+                }
+#else
+                for (const char* bdir : {"build/wsl-sw-sim", "build/linux-perf"}) {
+                    const auto bin = std::filesystem::path(bdir) / cname;
+                    if (std::filesystem::exists(bin)) {
+                        auto chk = sculpt::symbols::cross_check_dwarf(bin, layouts);
+                        if (!chk) {
+                            std::fprintf(stderr, "%s\n", chk.error().message.c_str());
+                            return 1;
+                        }
+                        break;
+                    }
+                }
+#endif
+            }
+        }
+    }
     const auto findings = sculpt::analysis::run_all_analyzers(samples, registry, layouts);
 
     sculpt::core::JsonArray farr;

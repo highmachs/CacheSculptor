@@ -5,6 +5,7 @@
 #include "memory/tracked_allocator.hpp"
 #include "profiler/backend.hpp"
 
+#include <algorithm>
 #include <atomic>
 #include <cstdint>
 #include <cstdio>
@@ -139,6 +140,11 @@ std::expected<std::uint64_t, std::string> flush_trace(
             tb->samples.clear();
         }
     }
+
+    std::stable_sort(all_samples.begin(), all_samples.end(),
+                     [](const sculpt::core::Sample& a, const sculpt::core::Sample& b) {
+                         return a.timestamp_ns < b.timestamp_ns;
+                     });
 
     const std::uint64_t dropped = sculpt::memory::TraceRegistry::instance().dropped_count();
     const auto hdr = sculpt::core::make_file_header(
