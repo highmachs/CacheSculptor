@@ -341,7 +341,7 @@ int cmd_optimize(const std::vector<std::string>& args) {
         memory::StructLayout target_layout;
         target_layout.name = f.struct_name;
         for (const auto& l : *layouts) {
-            if (l.name == f.struct_name) {
+            if (l.name == f.struct_name || l.name.rfind(f.struct_name + "<", 0) == 0) {
                 target_layout = l;
                 break;
             }

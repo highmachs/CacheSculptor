@@ -178,6 +178,12 @@ add_executable(lob_bench fixtures/real_world_lob/bench.cpp)
 target_link_libraries(lob_bench PRIVATE sculpt_profiler sculpt_core)
 add_test(NAME lob_bench COMMAND lob_bench)
 
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/benchmarks/external/SPSCQueue/include/rigtorp/SPSCQueue.h")
+    add_executable(spsc_queue_bench benchmarks/spsc_queue_bench.cpp)
+    target_include_directories(spsc_queue_bench PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/benchmarks/external/SPSCQueue/include")
+    target_link_libraries(spsc_queue_bench PRIVATE sculpt_core)
+endif()
+
 if(SCULPT_TRACE)
     set(SCULPT_TRACE_TARGETS
         fs_adjacent

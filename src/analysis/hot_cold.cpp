@@ -62,7 +62,7 @@ std::vector<Finding> detect_hot_cold(
             }
         }
 
-        if (!hot_fields.empty() && hot_bytes <= 32) {
+        if (!hot_fields.empty() && hot_bytes <= 32 && hot_fields.size() < layout.fields.size()) {
             Finding f{};
             f.kind = "hot_cold";
             f.struct_name = layout.name;

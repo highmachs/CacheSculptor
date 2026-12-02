@@ -43,13 +43,17 @@ RefusalResult check_refusal(
         while ((pos = source_text.find(layout.name, pos)) != std::string::npos) {
             const std::size_t after = pos + layout.name.size();
             if (after < source_text.size()) {
-                std::size_t p = after;
-                while (p < source_text.size() && (source_text[p] == ' ' || source_text[p] == '\t')) ++p;
-                if (p < source_text.size() && source_text[p] == '{') {
-                    // Check if preceded by "struct " or "class " (declaration) vs usage
-                    bool is_decl = (pos >= 7 && source_text.substr(pos - 7, 7) == "struct ") ||
-                                   (pos >= 6 && source_text.substr(pos - 6, 6) == "class ");
-                    if (!is_decl) {
+                bool is_decl = (pos >= 7 && source_text.substr(pos - 7, 7) == "struct ") ||
+                               (pos >= 6 && source_text.substr(pos - 6, 6) == "class ");
+                if (!is_decl) {
+                    std::size_t p = after;
+                    while (p < source_text.size() && (source_text[p] == ' ' || source_text[p] == '\t')) ++p;
+                    // Optional variable identifier (e.g., "Counters c{1, 2};")
+                    if (p < source_text.size() && (std::isalpha(static_cast<unsigned char>(source_text[p])) || source_text[p] == '_')) {
+                        while (p < source_text.size() && (std::isalnum(static_cast<unsigned char>(source_text[p])) || source_text[p] == '_')) ++p;
+                        while (p < source_text.size() && (source_text[p] == ' ' || source_text[p] == '\t')) ++p;
+                    }
+                    if (p < source_text.size() && source_text[p] == '{') {
                         const std::size_t close = source_text.find('}', p + 1);
                         if (close != std::string::npos) {
                             const std::string inner = source_text.substr(p + 1, close - p - 1);

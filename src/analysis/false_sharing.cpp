@@ -88,7 +88,8 @@ std::vector<Finding> detect_false_and_true_sharing(
         }
 
         for (std::uint8_t b = 0; b < s.access_size; ++b) {
-            ls.byte_thread_counts[attr->field_offset + b][s.tid] += 1;
+            const std::size_t line_byte = static_cast<std::size_t>((s.data_address + b) % 64);
+            ls.byte_thread_counts[line_byte][s.tid] += 1;
         }
     }
 
