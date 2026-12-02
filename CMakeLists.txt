@@ -86,6 +86,8 @@ target_link_libraries(sculpt_symbols PUBLIC sculpt_core)
 # Validation library
 add_library(sculpt_validation STATIC
     src/validation/stats.cpp
+    src/validation/worktree.cpp
+    src/benchmark/runner.cpp
     $<$<PLATFORM_ID:Windows>:src/validation/sandbox_win.cpp>
 )
 target_link_libraries(sculpt_validation PUBLIC sculpt_core)

@@ -26,6 +26,7 @@ public:
     explicit WorktreeManager(std::filesystem::path repo_root);
 
     std::expected<std::filesystem::path, ValidationError> prepare_slot(std::uint32_t slot_id);
+    void cleanup_slot(std::uint32_t slot_id);
     std::expected<void, ValidationError> apply_patch_checked(
         const std::filesystem::path& slot_dir,
         const std::filesystem::path& patch_file,

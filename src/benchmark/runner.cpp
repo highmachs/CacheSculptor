@@ -59,18 +59,37 @@ std::expected<BenchmarkSuiteResult, ValidationError> run_paired_benchmark(
         auto second = run_one(ab ? candidate_exe : baseline_exe);
         if (!second) return std::unexpected(second.error());
 
-        const auto& b_json = ab ? *first : *second;
-        const auto& c_json = ab ? *second : *first;
+        const auto* b_obj = (ab ? *first : *second).as_object();
+        const auto* c_obj = (ab ? *second : *first).as_object();
+        if (!b_obj || !c_obj) {
+            return std::unexpected(ValidationError{4, "Benchmark output is not a JSON object"});
+        }
+
+        auto get_num = [](const core::JsonObject* o, const char* k) -> double {
+            auto it = o->find(k);
+            if (it == o->end()) return 0.0;
+            return it->second.as_number().value_or(0.0);
+        };
+        auto get_str = [](const core::JsonObject* o, const char* k) -> std::string {
+            auto it = o->find(k);
+            if (it == o->end() || !it->second.as_string()) return "";
+            return *it->second.as_string();
+        };
+        auto get_bool = [](const core::JsonObject* o, const char* k) -> bool {
+            auto it = o->find(k);
+            if (it == o->end()) return false;
+            return it->second.as_bool().value_or(false);
+        };
 
         PairRunMetrics pm;
         pm.order = ab ? "AB" : "BA";
-        pm.baseline_p99_ns = b_json.at("p99_ns").as_double();
-        pm.candidate_p99_ns = c_json.at("p99_ns").as_double();
-        pm.baseline_ops_per_s = b_json.at("ops_per_s").as_double();
-        pm.candidate_ops_per_s = c_json.at("ops_per_s").as_double();
-        pm.baseline_digest = b_json.at("digest").as_string();
-        pm.candidate_digest = c_json.at("digest").as_string();
-        pm.migrated = b_json.at("migrated").as_bool() || c_json.at("migrated").as_bool();
+        pm.baseline_p99_ns = get_num(b_obj, "p99_ns");
+        pm.candidate_p99_ns = get_num(c_obj, "p99_ns");
+        pm.baseline_ops_per_s = get_num(b_obj, "ops_per_s");
+        pm.candidate_ops_per_s = get_num(c_obj, "ops_per_s");
+        pm.baseline_digest = get_str(b_obj, "digest");
+        pm.candidate_digest = get_str(c_obj, "digest");
+        pm.migrated = get_bool(b_obj, "migrated") || get_bool(c_obj, "migrated");
 
         if (pm.baseline_digest != pm.candidate_digest) suite.equivalence_ok = false;
         if (pm.migrated) suite.any_migrated = true;
@@ -86,8 +105,8 @@ std::expected<BenchmarkSuiteResult, ValidationError> run_paired_benchmark(
         }
     }
 
-    suite.p99_ratio = paired_bootstrap_log_ratios(base_p99, cand_p99, 10'000, seed);
-    suite.throughput_ratio = paired_bootstrap_log_ratios(base_tput, cand_tput, 10'000, seed);
+    suite.p99_ratio = paired_bootstrap_log_ratio(base_p99, cand_p99, seed, 10'000);
+    suite.throughput_ratio = paired_bootstrap_log_ratio(base_tput, cand_tput, seed, 10'000);
     return suite;
 }
 

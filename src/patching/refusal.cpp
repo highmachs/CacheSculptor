@@ -37,6 +37,39 @@ RefusalResult check_refusal(
         source_text.find("__attribute__((visibility") != std::string::npos) {
         return {true, "exported_abi_type"};
     }
+    // Check for designated or non-empty positional aggregate initialization of this struct
+    if (!layout.name.empty()) {
+        std::size_t pos = 0;
+        while ((pos = source_text.find(layout.name, pos)) != std::string::npos) {
+            const std::size_t after = pos + layout.name.size();
+            if (after < source_text.size()) {
+                std::size_t p = after;
+                while (p < source_text.size() && (source_text[p] == ' ' || source_text[p] == '\t')) ++p;
+                if (p < source_text.size() && source_text[p] == '{') {
+                    // Check if preceded by "struct " or "class " (declaration) vs usage
+                    bool is_decl = (pos >= 7 && source_text.substr(pos - 7, 7) == "struct ") ||
+                                   (pos >= 6 && source_text.substr(pos - 6, 6) == "class ");
+                    if (!is_decl) {
+                        const std::size_t close = source_text.find('}', p + 1);
+                        if (close != std::string::npos) {
+                            const std::string inner = source_text.substr(p + 1, close - p - 1);
+                            bool non_empty = false;
+                            for (char ch : inner) {
+                                if (ch != ' ' && ch != '\t' && ch != '\r' && ch != '\n') {
+                                    non_empty = true;
+                                    break;
+                                }
+                            }
+                            if (non_empty) {
+                                return {true, "aggregate_initialization"};
+                            }
+                        }
+                    }
+                }
+            }
+            pos = after;
+        }
+    }
     return {false, ""};
 }
 
