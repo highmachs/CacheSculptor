@@ -1,10 +1,18 @@
 #include "symbols/layout_extractor.hpp"
 
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <map>
 #include <sstream>
 #include <string>
+
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#endif
 
 namespace sculpt::symbols {
 
@@ -12,12 +20,16 @@ namespace {
 
 std::filesystem::path find_llvm_dwarfdump() {
 #ifdef _WIN32
-    const char* candidates[] = {
-        "C:/Users/samar/.local/llvm/bin/llvm-dwarfdump.exe",
-        "C:/Program Files/LLVM/bin/llvm-dwarfdump.exe"
-    };
-    for (const char* c : candidates) {
-        if (std::filesystem::exists(c)) return c;
+    char buf[MAX_PATH]{};
+    if (SearchPathA(nullptr, "llvm-dwarfdump.exe", nullptr, MAX_PATH, buf, nullptr) > 0) {
+        return buf;
+    }
+    if (const char* up = std::getenv("USERPROFILE")) {
+        auto p = std::filesystem::path(up) / ".local" / "llvm" / "bin" / "llvm-dwarfdump.exe";
+        if (std::filesystem::exists(p)) return p;
+    }
+    if (std::filesystem::exists("C:/Program Files/LLVM/bin/llvm-dwarfdump.exe")) {
+        return "C:/Program Files/LLVM/bin/llvm-dwarfdump.exe";
     }
     return "llvm-dwarfdump.exe";
 #else

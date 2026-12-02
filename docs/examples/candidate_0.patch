@@ -1,0 +1,18 @@
+diff --git a/fixtures/false_sharing/adjacent.cpp b/fixtures/false_sharing/adjacent.cpp
+index c75dc60..87be97f 100644
+--- a/fixtures/false_sharing/adjacent.cpp
++++ b/fixtures/false_sharing/adjacent.cpp
+@@ -12,11 +12,11 @@
+ #include <vector>
+ 
+ struct Counters {
+-    std::atomic<std::uint64_t> bid_updates{0};
++    alignas(64) std::atomic<std::uint64_t> bid_updates{0};
+ #ifdef SCULPT_PADDED
+     alignas(64)
+ #endif
+-    std::atomic<std::uint64_t> ask_updates{0};
++    alignas(64) std::atomic<std::uint64_t> ask_updates{0};
+ };
+ 
+ int main(int argc, char** argv) {

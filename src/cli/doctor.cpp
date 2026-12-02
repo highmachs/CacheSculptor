@@ -24,6 +24,24 @@ namespace sculpt::cli {
 
 namespace {
 
+std::string expand_env_vars(std::string s) {
+    for (const char* var : {"USERPROFILE", "LOCALAPPDATA"}) {
+        const std::string token = std::string("${") + var + "}";
+        if (const char* val = std::getenv(var)) {
+            std::string rep(val);
+            for (char& ch : rep) {
+                if (ch == '\\') ch = '/';
+            }
+            std::size_t pos = 0;
+            while ((pos = s.find(token, pos)) != std::string::npos) {
+                s.replace(pos, token.size(), rep);
+                pos += rep.size();
+            }
+        }
+    }
+    return s;
+}
+
 std::filesystem::path find_trial_target() {
     std::vector<std::filesystem::path> candidates;
 #ifdef _WIN32
@@ -168,12 +186,13 @@ int cmd_doctor(const std::vector<std::string>& args) {
                     core::JsonObject tc;
                     const std::string tname = to->count("name") && to->at("name").as_string()
                         ? *to->at("name").as_string() : "unknown";
-                    const std::string tpath = to->count("path") && to->at("path").as_string()
+                    const std::string raw_tpath = to->count("path") && to->at("path").as_string()
                         ? *to->at("path").as_string() : "";
+                    const std::string tpath = expand_env_vars(raw_tpath);
                     const std::string expected_sha = to->count("sha256") && to->at("sha256").as_string()
                         ? *to->at("sha256").as_string() : "";
                     tc["name"] = tname;
-                    tc["path"] = tpath;
+                    tc["path"] = raw_tpath;
                     if (tpath.empty() || !std::filesystem::exists(tpath)) {
                         tc["status"] = "missing";
                         toolchain_ok = false;

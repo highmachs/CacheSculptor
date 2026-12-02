@@ -455,7 +455,7 @@ int cmd_optimize(const std::vector<std::string>& args) {
             std::ofstream ofs(slot_file, std::ios::binary | std::ios::trunc);
             ofs << *rewritten;
         }
-        const auto patch_file = run_dir / ("candidate_" + std::to_string(ci) + ".patch");
+        const auto patch_file = std::filesystem::absolute(run_dir / ("candidate_" + std::to_string(ci) + ".patch"));
         {
             std::ostringstream diff_cmd;
             diff_cmd << "git -C \"" << slot->string() << "\" diff > \"" << patch_file.string() << "\"";

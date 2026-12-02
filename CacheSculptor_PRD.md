@@ -1,6 +1,6 @@
 # CacheSculptor PRD, Roadmap and Build Checklist
 
-Prepared for Light Yagami · Dec 1, 2026 · @Light Yagami
+Prepared for CacheSculptor Engineering · Dec 2026
 
 ## Read first: where the brief is wrong
 
@@ -720,7 +720,7 @@ Claim only what you have measured. Fill each blank from `RESULTS.md`; delete any
 
 Interview proof: explain one rejected patch, one wrong first assumption, and how A/A testing protects your numbers.
 
-## Edge, Light Yagami
+## Engineering Strategy
 
 A layout optimizer is easy to imitate. A trustworthy evidence trail is not. Make that your advantage.
 

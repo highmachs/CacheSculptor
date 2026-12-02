@@ -1,4 +1,5 @@
 #include "analysis/analyzer.hpp"
+#include "analysis/chrome_trace.hpp"
 #include "core/json.hpp"
 #include "core/sample_record.hpp"
 #include "memory/layout_metadata.hpp"
@@ -61,12 +62,15 @@ std::filesystem::path discover_target_json(const std::string& target_name) {
 int cmd_analyze(const std::vector<std::string>& args) {
     std::filesystem::path run_dir;
     std::filesystem::path sarif_out;
+    std::filesystem::path chrome_trace_out;
     std::filesystem::path target_json_path;
     for (std::size_t i = 0; i < args.size(); ++i) {
         if (args[i] == "--run" && i + 1 < args.size()) {
             run_dir = args[++i];
         } else if (args[i] == "--sarif" && i + 1 < args.size()) {
             sarif_out = args[++i];
+        } else if (args[i] == "--chrome-trace" && i + 1 < args.size()) {
+            chrome_trace_out = args[++i];
         } else if (args[i] == "--target" && i + 1 < args.size()) {
             target_json_path = args[++i];
         } else {
@@ -286,6 +290,13 @@ int cmd_analyze(const std::vector<std::string>& args) {
             return 1;
         }
         sf_out << sculpt::core::dump_json(sculpt::core::JsonValue(std::move(sarif)), 2) << "\n";
+    }
+    if (!chrome_trace_out.empty()) {
+        auto ct = sculpt::analysis::export_chrome_trace(samples, chrome_trace_out);
+        if (!ct) {
+            std::fprintf(stderr, "Failed to write Chrome Trace: %s\n", ct.error().c_str());
+            return 1;
+        }
     }
     return 0;
 }

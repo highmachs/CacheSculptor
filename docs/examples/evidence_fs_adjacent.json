@@ -1,0 +1,417 @@
+{
+  "baseline_sha256": "c7d804824ba8cc61baf7553118b3f1eef14175cac12d524e7d3fd2e0ddfebe4f",
+  "candidate_sha256": "ff2ce8f5721de6dd495c17c6b5d147d8535b8906be2298a5db73fb1d2c970865",
+  "decision": "accepted",
+  "pairs": [
+    {
+      "baseline": {
+        "digest": "1ae2760",
+        "ops_per_s": 49970567,
+        "p99_ns": 40
+      },
+      "candidate": {
+        "digest": "1ae2760",
+        "ops_per_s": 126885196,
+        "p99_ns": 15
+      },
+      "order": "AB"
+    },
+    {
+      "baseline": {
+        "digest": "1ae2760",
+        "ops_per_s": 48406810,
+        "p99_ns": 41
+      },
+      "candidate": {
+        "digest": "1ae2760",
+        "ops_per_s": 114966909,
+        "p99_ns": 17
+      },
+      "order": "BA"
+    },
+    {
+      "baseline": {
+        "digest": "1ae2760",
+        "ops_per_s": 48311500,
+        "p99_ns": 41
+      },
+      "candidate": {
+        "digest": "1ae2760",
+        "ops_per_s": 110549702,
+        "p99_ns": 18
+      },
+      "order": "BA"
+    },
+    {
+      "baseline": {
+        "digest": "1ae2760",
+        "ops_per_s": 116457276,
+        "p99_ns": 17
+      },
+      "candidate": {
+        "digest": "1ae2760",
+        "ops_per_s": 116472129,
+        "p99_ns": 17
+      },
+      "order": "AB"
+    },
+    {
+      "baseline": {
+        "digest": "1ae2760",
+        "ops_per_s": 58567709,
+        "p99_ns": 34
+      },
+      "candidate": {
+        "digest": "1ae2760",
+        "ops_per_s": 117019627,
+        "p99_ns": 17
+      },
+      "order": "AB"
+    },
+    {
+      "baseline": {
+        "digest": "1ae2760",
+        "ops_per_s": 49660927,
+        "p99_ns": 40
+      },
+      "candidate": {
+        "digest": "1ae2760",
+        "ops_per_s": 132653880,
+        "p99_ns": 15
+      },
+      "order": "BA"
+    },
+    {
+      "baseline": {
+        "digest": "1ae2760",
+        "ops_per_s": 55298953,
+        "p99_ns": 36
+      },
+      "candidate": {
+        "digest": "1ae2760",
+        "ops_per_s": 114400310,
+        "p99_ns": 17
+      },
+      "order": "AB"
+    },
+    {
+      "baseline": {
+        "digest": "1ae2760",
+        "ops_per_s": 114620143,
+        "p99_ns": 17
+      },
+      "candidate": {
+        "digest": "1ae2760",
+        "ops_per_s": 121698620,
+        "p99_ns": 16
+      },
+      "order": "BA"
+    },
+    {
+      "baseline": {
+        "digest": "1ae2760",
+        "ops_per_s": 137150600,
+        "p99_ns": 14
+      },
+      "candidate": {
+        "digest": "1ae2760",
+        "ops_per_s": 123199440,
+        "p99_ns": 16
+      },
+      "order": "AB"
+    },
+    {
+      "baseline": {
+        "digest": "1ae2760",
+        "ops_per_s": 51190289,
+        "p99_ns": 39
+      },
+      "candidate": {
+        "digest": "1ae2760",
+        "ops_per_s": 117880531,
+        "p99_ns": 16
+      },
+      "order": "AB"
+    },
+    {
+      "baseline": {
+        "digest": "1ae2760",
+        "ops_per_s": 51015866,
+        "p99_ns": 39
+      },
+      "candidate": {
+        "digest": "1ae2760",
+        "ops_per_s": 110021047,
+        "p99_ns": 18
+      },
+      "order": "AB"
+    },
+    {
+      "baseline": {
+        "digest": "1ae2760",
+        "ops_per_s": 132193473,
+        "p99_ns": 15
+      },
+      "candidate": {
+        "digest": "1ae2760",
+        "ops_per_s": 130325507,
+        "p99_ns": 15
+      },
+      "order": "AB"
+    },
+    {
+      "baseline": {
+        "digest": "1ae2760",
+        "ops_per_s": 46973166,
+        "p99_ns": 42
+      },
+      "candidate": {
+        "digest": "1ae2760",
+        "ops_per_s": 91824371,
+        "p99_ns": 21
+      },
+      "order": "AB"
+    },
+    {
+      "baseline": {
+        "digest": "1ae2760",
+        "ops_per_s": 47823069,
+        "p99_ns": 41
+      },
+      "candidate": {
+        "digest": "1ae2760",
+        "ops_per_s": 126739339,
+        "p99_ns": 15
+      },
+      "order": "BA"
+    },
+    {
+      "baseline": {
+        "digest": "1ae2760",
+        "ops_per_s": 48022297,
+        "p99_ns": 41
+      },
+      "candidate": {
+        "digest": "1ae2760",
+        "ops_per_s": 133493080,
+        "p99_ns": 14
+      },
+      "order": "AB"
+    },
+    {
+      "baseline": {
+        "digest": "1ae2760",
+        "ops_per_s": 56244203,
+        "p99_ns": 35
+      },
+      "candidate": {
+        "digest": "1ae2760",
+        "ops_per_s": 130891851,
+        "p99_ns": 15
+      },
+      "order": "AB"
+    },
+    {
+      "baseline": {
+        "digest": "1ae2760",
+        "ops_per_s": 51714490,
+        "p99_ns": 38
+      },
+      "candidate": {
+        "digest": "1ae2760",
+        "ops_per_s": 132478142,
+        "p99_ns": 15
+      },
+      "order": "AB"
+    },
+    {
+      "baseline": {
+        "digest": "1ae2760",
+        "ops_per_s": 53253765,
+        "p99_ns": 37
+      },
+      "candidate": {
+        "digest": "1ae2760",
+        "ops_per_s": 144873261,
+        "p99_ns": 13
+      },
+      "order": "BA"
+    },
+    {
+      "baseline": {
+        "digest": "1ae2760",
+        "ops_per_s": 140717235,
+        "p99_ns": 14
+      },
+      "candidate": {
+        "digest": "1ae2760",
+        "ops_per_s": 130804960,
+        "p99_ns": 15
+      },
+      "order": "BA"
+    },
+    {
+      "baseline": {
+        "digest": "1ae2760",
+        "ops_per_s": 47774953,
+        "p99_ns": 41
+      },
+      "candidate": {
+        "digest": "1ae2760",
+        "ops_per_s": 130462803,
+        "p99_ns": 15
+      },
+      "order": "AB"
+    },
+    {
+      "baseline": {
+        "digest": "1ae2760",
+        "ops_per_s": 50459165,
+        "p99_ns": 39
+      },
+      "candidate": {
+        "digest": "1ae2760",
+        "ops_per_s": 127436831,
+        "p99_ns": 15
+      },
+      "order": "BA"
+    },
+    {
+      "baseline": {
+        "digest": "1ae2760",
+        "ops_per_s": 52838092,
+        "p99_ns": 37
+      },
+      "candidate": {
+        "digest": "1ae2760",
+        "ops_per_s": 133859221,
+        "p99_ns": 14
+      },
+      "order": "AB"
+    },
+    {
+      "baseline": {
+        "digest": "1ae2760",
+        "ops_per_s": 49631560,
+        "p99_ns": 40
+      },
+      "candidate": {
+        "digest": "1ae2760",
+        "ops_per_s": 127232290,
+        "p99_ns": 15
+      },
+      "order": "AB"
+    },
+    {
+      "baseline": {
+        "digest": "1ae2760",
+        "ops_per_s": 57672920,
+        "p99_ns": 34
+      },
+      "candidate": {
+        "digest": "1ae2760",
+        "ops_per_s": 130594334,
+        "p99_ns": 15
+      },
+      "order": "BA"
+    },
+    {
+      "baseline": {
+        "digest": "1ae2760",
+        "ops_per_s": 60230604,
+        "p99_ns": 33
+      },
+      "candidate": {
+        "digest": "1ae2760",
+        "ops_per_s": 136280536,
+        "p99_ns": 14
+      },
+      "order": "BA"
+    },
+    {
+      "baseline": {
+        "digest": "1ae2760",
+        "ops_per_s": 51431505,
+        "p99_ns": 38
+      },
+      "candidate": {
+        "digest": "1ae2760",
+        "ops_per_s": 152032985,
+        "p99_ns": 13
+      },
+      "order": "AB"
+    },
+    {
+      "baseline": {
+        "digest": "1ae2760",
+        "ops_per_s": 45210266,
+        "p99_ns": 44
+      },
+      "candidate": {
+        "digest": "1ae2760",
+        "ops_per_s": 130738180,
+        "p99_ns": 15
+      },
+      "order": "BA"
+    },
+    {
+      "baseline": {
+        "digest": "1ae2760",
+        "ops_per_s": 50133656,
+        "p99_ns": 39
+      },
+      "candidate": {
+        "digest": "1ae2760",
+        "ops_per_s": 131976178,
+        "p99_ns": 15
+      },
+      "order": "BA"
+    },
+    {
+      "baseline": {
+        "digest": "1ae2760",
+        "ops_per_s": 134001554,
+        "p99_ns": 14
+      },
+      "candidate": {
+        "digest": "1ae2760",
+        "ops_per_s": 132375727,
+        "p99_ns": 15
+      },
+      "order": "AB"
+    },
+    {
+      "baseline": {
+        "digest": "1ae2760",
+        "ops_per_s": 122001880,
+        "p99_ns": 16
+      },
+      "candidate": {
+        "digest": "1ae2760",
+        "ops_per_s": 134933828,
+        "p99_ns": 14
+      },
+      "order": "BA"
+    }
+  ],
+  "ratios": {
+    "contention": [
+      0.00172711571675302,
+      0.00172711571675302,
+      0.00172711571675302
+    ],
+    "p99": [
+      0.496829857051837,
+      0.431569116040239,
+      0.578847487062205
+    ],
+    "throughput": [
+      1.98614752184565,
+      1.71143314451184,
+      2.27703715601274
+    ]
+  },
+  "reason": "passed",
+  "schema_version": 1,
+  "seed": 20261201
+}

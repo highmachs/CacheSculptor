@@ -17,9 +17,10 @@ try {
 
     # Prepend LLVM 23.1.7, ASan runtime, and sccache AFTER VsDevCmd so LLVM's clang_rt.asan_dynamic-x86_64.dll wins
     $extraPaths = @(
-        'C:\Users\samar\.local\llvm\bin',
-        'C:\Users\samar\.local\llvm\lib\clang\23\lib\windows',
-        'C:\Users\samar\AppData\Local\Microsoft\WinGet\Packages\Mozilla.sccache_Microsoft.Winget.Source_8wekyb3d8bbwe\sccache-v0.20.1-x86_64-pc-windows-msvc'
+        "$env:USERPROFILE\.local\llvm\bin",
+        "$env:USERPROFILE\.local\llvm\lib\clang\23\lib\windows",
+        "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\Mozilla.sccache_Microsoft.Winget.Source_8wekyb3d8bbwe\sccache-v0.20.1-x86_64-pc-windows-msvc",
+        "$env:LOCALAPPDATA\Microsoft\WinGet\Links"
     )
     foreach ($p in $extraPaths) {
         if ((Test-Path $p) -and ($env:PATH -notlike "$p*")) {

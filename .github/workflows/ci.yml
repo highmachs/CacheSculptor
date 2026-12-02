@@ -1,0 +1,37 @@
+name: CacheSculptor CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+jobs:
+  linux-clang-build-and-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang ninja-build cmake
+
+      - name: Configure & Build (wsl-sw-sim)
+        run: |
+          cmake --preset wsl-sw-sim -DCMAKE_CXX_COMPILER=clang++
+          cmake --build --preset wsl-sw-sim
+
+      - name: Run CTest
+        run: |
+          ctest --test-dir build/wsl-sw-sim --output-on-failure
+
+      - name: Configure & Build (ASan + UBSan)
+        run: |
+          cmake -S . -B build/linux-asan -G Ninja \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_CXX_COMPILER=clang++ \
+            -DCMAKE_CXX_STANDARD=23 \
+            -DSCULPT_ASAN=ON
+          cmake --build build/linux-asan
+          ctest --test-dir build/linux-asan --output-on-failure

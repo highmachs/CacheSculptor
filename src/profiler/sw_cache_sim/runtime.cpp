@@ -199,6 +199,9 @@ std::expected<std::uint64_t, std::string> flush_trace(
 
 namespace {
 struct AutoTraceFlusher {
+    AutoTraceFlusher() {
+        (void)sculpt::memory::TraceRegistry::instance();
+    }
     ~AutoTraceFlusher() {
         const char* trace_out = std::getenv("SCULPT_TRACE_OUT");
         if (!trace_out || !*trace_out) {

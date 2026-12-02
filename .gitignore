@@ -17,3 +17,4 @@ __pycache__/
 *.lib
 *.exp
 compile_commands.json
+benchmarks/external/

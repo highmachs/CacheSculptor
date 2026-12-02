@@ -179,10 +179,21 @@ target_link_libraries(lob_bench PRIVATE sculpt_profiler sculpt_core)
 add_test(NAME lob_bench COMMAND lob_bench)
 
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/benchmarks/external/SPSCQueue/include/rigtorp/SPSCQueue.h")
-    add_executable(spsc_queue_bench benchmarks/spsc_queue_bench.cpp)
-    target_include_directories(spsc_queue_bench PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/benchmarks/external/SPSCQueue/include")
-    target_link_libraries(spsc_queue_bench PRIVATE sculpt_core)
+    set(SPSCQUEUE_INC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/benchmarks/external/SPSCQueue/include")
+else()
+    include(FetchContent)
+    FetchContent_Declare(
+        spscqueue
+        GIT_REPOSITORY https://github.com/rigtorp/SPSCQueue.git
+        GIT_TAG cd49c7c
+    )
+    FetchContent_MakeAvailable(spscqueue)
+    set(SPSCQUEUE_INC_DIR "${spscqueue_SOURCE_DIR}/include")
 endif()
+
+add_executable(spsc_queue_bench benchmarks/spsc_queue_bench.cpp)
+target_include_directories(spsc_queue_bench PRIVATE "${SPSCQUEUE_INC_DIR}")
+target_link_libraries(spsc_queue_bench PRIVATE sculpt_core)
 
 if(SCULPT_TRACE)
     set(SCULPT_TRACE_TARGETS
